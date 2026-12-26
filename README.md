@@ -28,7 +28,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - Scoring builds with each letter (10, 20, 30, … points), Boomlets earn 50 points, Word Ships count double, and every typo costs 10 points.
 
 **Preferences**
-- A choice of five themes, dark and light.
+- A choice of twelve themes, dark and light, including GNOME's own colours.
 - Your speed goal, and the number and length of drills.
 - Harder keys, off until you want them: brackets, double quotes, money signs and programming symbols.
 - Sound, two spaces after a sentence, and whether the keyboard is always shown.
@@ -75,6 +75,10 @@ and give the same one to uninstall:
     ./setup --install --prefix ~/.local
 
 `./setup --help` lists every option.
+
+pip copies the icon but cannot tell the desktop about it. If the menu shows the app without its icon, run:
+
+    touch ~/.local/share/icons/hicolor
 
 Some distributions do not let pip install outside a virtual environment; use one of the other ways there.
 

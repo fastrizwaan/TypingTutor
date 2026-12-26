@@ -7,7 +7,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango
 
 from . import APP_ID, NAME, VERSION, style
 from .course import GROUPS, HOME_ROW, STAGES, Course, percent, students, tidy_name, wpm
@@ -54,6 +54,28 @@ def side_row(title, icon):
     return r
 
 
+def move_by(widget):
+    """Let a drag that starts anywhere on `widget` move its window. Text entries keep their own dragging."""
+    if not widget or hasattr(widget, "moves_window"):
+        return
+    widget.moves_window = True
+
+    def update(drag, dx, dy):
+        _ok, x, y = drag.get_start_point()
+        if not widget.drag_check_threshold(int(x), int(y), int(x + dx), int(y + dy)):
+            return
+        window = widget.get_native()
+        _ok, at = widget.compute_point(window, Graphene.Point().init(x, y))
+        drag.set_state(Gtk.EventSequenceState.CLAIMED)     # so that letting go does not press a button or row
+        left, top = window.get_surface_transform()
+        window.get_surface().begin_move(drag.get_device(), drag.get_current_button(), at.x + left, at.y + top,
+                                        drag.get_current_event_time())
+        drag.reset()
+    drag = Gtk.GestureDrag()
+    drag.connect("drag-update", update)
+    widget.add_controller(drag)
+
+
 class Window(Adw.ApplicationWindow):
     MORE = (("preferences", "Preferences", "preferences-system-symbolic"),
             ("help", "Help", "help-browser-symbolic"),
@@ -69,10 +91,10 @@ class Window(Adw.ApplicationWindow):
         self.nav.connect("pushed", lambda _n: self.speaker.hush())
         self.toasts = Adw.ToastOverlay(child=self.nav)
         self.set_content(self.toasts)
-        drag = Gtk.GestureDrag()                   # the window can be moved by any part of it
-        drag.connect("drag-begin", self._drag_begin)
-        drag.connect("drag-update", self._drag_update)
-        self.toasts.add_controller(drag)
+        # The window can be moved by any part of it. The navigation view lets no press through to what is
+        # around it, so it has to be watched itself; dialogs lie outside it.
+        move_by(self.nav)
+        self.connect("notify::visible-dialog", lambda *_a: move_by(self.get_visible_dialog()))
         self.set_size_request(360, 420)
 
         self.tabs = Adw.ViewStack()
@@ -90,7 +112,7 @@ class Window(Adw.ApplicationWindow):
         view = Adw.ToolbarView(content=self.tabs, css_classes=["content-panel", "beside"],
                                overflow=Gtk.Overflow.HIDDEN)
         header = Adw.HeaderBar(title_widget=Gtk.Box())
-        self.heading = Gtk.Label(css_classes=["title-1", "page-title"])
+        self.heading = Gtk.Label(css_classes=["title-1", "page-title"], visible=False)     # the sidebar says it
         header.pack_start(self.heading)
         menu = Gio.Menu()
         for name, label, _icon in self.MORE:
@@ -109,7 +131,8 @@ class Window(Adw.ApplicationWindow):
         # with little room, the sidebar gives way to a bar at the bottom and a menu
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 760sp"))
         for widget, prop, value in ((split, "collapsed", True), (split, "show-sidebar", False),
-                                    (bar, "reveal", True), (more, "visible", True)):
+                                    (bar, "reveal", True), (more, "visible", True),
+                                    (self.heading, "visible", True)):
             narrow.add_setter(widget, prop, value)
         narrow.connect("apply", lambda _b: self.add_css_class("narrow"))
         narrow.connect("unapply", lambda _b: self.remove_css_class("narrow"))
@@ -147,28 +170,6 @@ class Window(Adw.ApplicationWindow):
             self.tabs.get_visible_child().set_child(self.extras[name]())
         self.side.select_row(self.side_rows[name])
         self.heading.set_label(self.tabs.get_page(self.tabs.get_visible_child()).get_title())
-
-    def _drag_begin(self, drag, x, y):
-        """Leave alone whatever has its own use for dragging, and menus, which are separate surfaces."""
-        w = self.toasts.pick(x, y, Gtk.PickFlags.DEFAULT)
-        event = drag.get_last_event(drag.get_current_sequence())
-        busy = event and event.get_surface() != self.get_surface()
-        while w and not busy:
-            busy = isinstance(w, (Gtk.Text, Gtk.Button, Gtk.Switch, Gtk.Range, Gtk.Scrollbar))
-            w = w.get_parent()
-        if busy:
-            drag.set_state(Gtk.EventSequenceState.DENIED)
-
-    def _drag_update(self, drag, dx, dy):
-        _ok, x, y = drag.get_start_point()
-        if not self.toasts.drag_check_threshold(int(x), int(y), int(x + dx), int(y + dy)):
-            return
-        drag.set_state(Gtk.EventSequenceState.CLAIMED)     # so that letting go does not press a row
-        at = self.toasts.translate_coordinates(self, x, y)
-        left, top = self.get_surface_transform()
-        self.get_surface().begin_move(drag.get_device(), drag.get_current_button(),
-                                      at[0] + left, at[1] + top, drag.get_current_event_time())
-        drag.reset()
 
     def _settle(self):
         """Put changed preferences to use and keep them."""

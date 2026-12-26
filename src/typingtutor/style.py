@@ -7,24 +7,49 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gtk
 
-# frame: the window, top and bottom, and its text. panel: the page set into it. glow: light in the
-# panel's corners. accent: marks and coloured text. fill, fill2: buttons, which carry white text.
+# frame: the window, top and bottom, and its text. panel: the page set into it.
+# accent: marks and coloured text. fill, fill2: buttons, which carry white text.
 THEMES = {
     "midnight": dict(name="Midnight", dark=True, frame="#2f3a66", frame2="#26305a", frame_fg="#dfe6fb",
-                     panel="#171d33", fg="#e8ecfa", card="#212945", glow="#1f2949", glow2="#1c2542",
+                     panel="#171d33", fg="#e8ecfa", card="#212945",
                      accent="#8ab4ff", fill="#4a66e0", fill2="#4a66e0"),
     "ocean": dict(name="Ocean", dark=True, frame="#12485a", frame2="#0c3040", frame_fg="#d5eef5",
-                  panel="#08171f", fg="#e4f3f7", card="#10262f", glow="#0d5560", glow2="#0f3560",
+                  panel="#08171f", fg="#e4f3f7", card="#10262f",
                   accent="#2dd4bf", fill="#0e7490", fill2="#1d5fbf"),
     "plum": dict(name="Plum", dark=True, frame="#48225c", frame2="#321844", frame_fg="#f1dff8",
-                 panel="#180e20", fg="#f6ecfa", card="#281834", glow="#5a1f58", glow2="#38206a",
+                 panel="#180e20", fg="#f6ecfa", card="#281834",
                  accent="#f0a0f5", fill="#a21caf", fill2="#7c3aed"),
     "meadow": dict(name="Meadow", dark=False, frame="#7364d8", frame2="#5443b4", frame_fg="#ffffff",
-                   panel="#eef9d8", fg="#25301c", card="#fbfff2", glow="#d2f09a", glow2="#dcf3b4",
+                   panel="#eef9d8", fg="#25301c", card="#fbfff2",
                    accent="#4a3bb0", fill="#5b4ac2", fill2="#5b4ac2"),
     "sky": dict(name="Sky", dark=False, frame="#c9dafa", frame2="#afc6f1", frame_fg="#1e2a4a",
-                panel="#f5f8ff", fg="#1e2540", card="#ffffff", glow="#d9e8ff", glow2="#e6e0ff",
+                panel="#f5f8ff", fg="#1e2540", card="#ffffff",
                 accent="#1d4fc4", fill="#2f5fdc", fill2="#2f5fdc"),
+    # like Sky: a pale window, and a paler page of the same colour
+    "mint": dict(name="Mint", dark=False, frame="#c4ead6", frame2="#a6d9bf", frame_fg="#14382a",
+                 panel="#f3fcf7", fg="#173327", card="#ffffff",
+                 accent="#0f6b47", fill="#1a7a54", fill2="#1a7a54"),
+    "blossom": dict(name="Blossom", dark=False, frame="#fad3e0", frame2="#f0b6cb", frame_fg="#4a1a2e",
+                    panel="#fff6f9", fg="#3d1c2a", card="#ffffff",
+                    accent="#a82559", fill="#c2336b", fill2="#c2336b"),
+    # like Meadow: a strong window, and a pale page of another colour
+    "orchard": dict(name="Orchard", dark=False, frame="#2f7d5b", frame2="#1f5f44", frame_fg="#ffffff",
+                    panel="#fdf6dc", fg="#2f2a18", card="#fffdf3",
+                    accent="#1f6b4a", fill="#26734f", fill2="#26734f"),
+    "lagoon": dict(name="Lagoon", dark=False, frame="#1f7a8c", frame2="#155a69", frame_fg="#ffffff",
+                   panel="#ffeee3", fg="#36241b", card="#fffaf6",
+                   accent="#14606f", fill="#1b6e7f", fill2="#1b6e7f"),
+    # the colours of the app's icon
+    "keycap": dict(name="Keycap", dark=False, frame="#1a5fb4", frame2="#154c91", frame_fg="#ffffff",
+                   panel="#f6f5f4", fg="#241f31", card="#ffffff",
+                   accent="#1a5fb4", fill="#1a5fb4", fill2="#2a72cc"),
+    # GNOME's own colours, as in libadwaita, with its usual blue
+    "gnome-light": dict(name="GNOME Light", dark=False, frame="#ebebed", frame2="#ebebed", frame_fg="#323237",
+                        panel="#fafafb", fg="#323237", card="#ffffff",
+                        accent="#0461be", fill="#3584e4", fill2="#3584e4"),
+    "gnome-dark": dict(name="GNOME Dark", dark=True, frame="#2e2e32", frame2="#2e2e32", frame_fg="#ffffff",
+                       panel="#222226", fg="#ffffff", card="#343437",
+                       accent="#81d0ff", fill="#3584e4", fill2="#3584e4"),
 }
 DEFAULT = "midnight"
 
@@ -64,20 +89,16 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
   border: none;
   box-shadow: none;
 }
+/* Lessons, tests and the game fill the window; only the main page, beside the sidebar, is set into it. */
 .content-panel {
-  margin: 10px;
-  border-radius: 14px;
   color: %(fg)s;
   background-color: %(panel)s;
-  background-image:
-    radial-gradient(circle at 25%% 0%%, %(glow)s, %(glow)s00 45%%),
-    radial-gradient(circle at 25%% 100%%, %(glow2)s, %(glow2)s00 45%%);
 }
-.content-panel.beside { margin-right: 0; }
-.main-window.narrow .content-panel { margin: 6px; }
+.content-panel.beside { margin: 10px 0 10px 10px; border-radius: 14px; }
+.main-window.narrow .content-panel.beside { margin: 6px; }
 
 .main-window .card, .main-window list.boxed-list {
-  box-shadow: 0 0 0 1px color-mix(in srgb, %(accent)s 18%%, transparent), 0 4px 14px rgb(0 0 0 / 12%%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, %(accent)s 18%%, transparent);
 }
 .main-window button.pill.suggested-action {
   background-image: linear-gradient(to right, %(fill2)s, %(fill)s);

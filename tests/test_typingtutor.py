@@ -362,6 +362,23 @@ class Game(unittest.TestCase):
         self.assertEqual(said[-1], "miss")
         self.assertLessEqual(b.lives, LIVES)
 
+    def test_only_keys_met_so_far(self):
+        from typingtutor.game import Battle
+        for n in range(len(FIRST), len(HOME_ROW) + 3):
+            c = fresh(n)
+            c.go_to(LETTERS[:n])
+            b = Battle(c.writer, rng=random.Random(n))
+            b.round = 3                         # words, boomlets and ships
+            seen, kinds = set(), set()
+            for _ in range(400):
+                b.invaders = []
+                inv = b._spawn()
+                seen |= set(inv.word)
+                kinds.add(inv.kind)
+            self.assertLessEqual(seen, set(LETTERS[:n]))
+            self.assertGreaterEqual(seen, set(LETTERS[:n]) - {";"})
+            self.assertEqual(kinds, {"word", "boomlet", "ship"})
+
     def test_scoring_and_the_end(self):
         from typingtutor.game import Battle, Invader, word_score
         c = fresh()

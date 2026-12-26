@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Graphene, Gtk, Pango
 
-from .course import HOME_ROW, LETTERS
+from .course import LETTERS
 from .pages import char_of
 from .widgets import accent, draw_text, error_colour, faded
 
@@ -52,19 +52,12 @@ class Battle:
 
     def _word(self):
         while not self.words:
-            w = self.writer
-            keep_known, keep_shift = set(w.known), w.shift
-            if len(keep_known) < len(HOME_ROW):       # the game assumes both halves of the home row
-                w.learn(HOME_ROW, keep_shift)
-            raw = w.plain(40)
+            raw = self.writer.plain(40)               # only keys the student has met
             self.words = [x for x in raw.replace(";", " ").split() if x and len(x) < 16]
-            if w.known != keep_known:
-                w.learn("".join(sorted(keep_known)), keep_shift)
         return self.words.pop(0)
 
     def _known_keys(self):
-        known = [c for c in LETTERS if c in self.writer.known]
-        return known if len(known) >= len(HOME_ROW) else list(HOME_ROW)
+        return [c for c in LETTERS if c in self.writer.known]
 
     def _spawn(self):
         speed = 0.045 + 0.012 * self.round
