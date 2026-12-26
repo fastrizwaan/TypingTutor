@@ -197,7 +197,7 @@ class Window(Adw.ApplicationWindow):
         self.level_row = Adw.ActionRow(title="Keys you know")
         self.level_bar = Gtk.LevelBar(valign=Gtk.Align.CENTER, width_request=160)
         self.level_row.add_suffix(self.level_bar)
-        self.home_rows = {n: value_row(n) for n in ("Speed", "Accuracy", "Latest test", "Best Moth Watch")}
+        self.home_rows = {n: value_row(n) for n in ("Speed", "Accuracy", "Latest test", "Best Letter Invaders")}
         group(page, self.level_row, *(r for r, _l in self.home_rows.values()), title="How it is going")
         self.student_list = boxed_list()
         group(page, self.student_list, title="Students")
@@ -245,10 +245,10 @@ class Window(Adw.ApplicationWindow):
 
     def _game(self):
         page = Adw.PreferencesPage()
-        group(page, row("Moth Watch", "Guard the lamps by typing what the moths bring",
+        group(page, row("Letter Invaders", "Type the descending words before they land",
                         lambda: self.nav.push(GamePage(self)), "media-playback-start-symbolic"), title="Game")
         self.score_list = boxed_list()
-        group(page, self.score_list, title="Best watches")
+        group(page, self.score_list, title="High scores")
         return page
 
     def refresh(self):
@@ -271,8 +271,8 @@ class Window(Adw.ApplicationWindow):
                 ("Speed", speed, f"Your goal is {c.goal} WPM"), ("Accuracy", right, ""),
                 ("Latest test", f"{test['wpm']} WPM   {test['accuracy']}%" if test else "–",
                  f"{test['kind']}, {test['date']}" if test else ""),
-                ("Best Moth Watch", str(best["score"]) if best else "–",
-                 f"Night {best['night']}, {best['date']}" if best else "")):
+                ("Best Letter Invaders", str(best["score"]) if best else "–",
+                 f"Round {best.get('round', best.get('night', 1))}, {best['date']}" if best else "")):
             r, label = self.home_rows[name]
             label.set_text(value)
             r.set_subtitle(GLib.markup_escape_text(note))
@@ -323,9 +323,9 @@ class Window(Adw.ApplicationWindow):
                   for s in other["scores"]]
         for s, name in sorted(table, key=lambda t: -t[0]["score"])[:10]:
             self.score_list.append(Adw.ActionRow(title=str(s["score"]), subtitle=GLib.markup_escape_text(
-                " · ".join(filter(None, (name, f"night {s['night']}", s["date"]))))))
+                " · ".join(filter(None, (name, f"round {s.get('round', s.get('night', 1))}", s["date"]))))))
         if not table:
-            self.score_list.append(Adw.ActionRow(title="The lamps are waiting"))
+            self.score_list.append(Adw.ActionRow(title="No scores yet"))
 
     # -- doing things ---------------------------------------------------------
     def open_lesson(self):
@@ -413,8 +413,6 @@ class Window(Adw.ApplicationWindow):
               switch("Programming", "  ".join(GROUPS["programming"]), "programming"),
               title="Keys to practise", description="Letters and simple punctuation are always included. Switch on "
               "the harder keys when you want them; they arrive one at a time.")
-        group(page, switch("Two words at once", "Let hawkmoths bring pairs of words, with a space between",
-                           "phrases"), title="Moth Watch")
         combo = Adw.ComboRow(title="Go to", model=Gtk.StringList.new(
             ["Where I am"] + [n for n, _ in STAGES]))
 

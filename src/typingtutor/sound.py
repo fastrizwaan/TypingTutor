@@ -1,57 +1,63 @@
-"""Little tunes and noises, made on the spot from written notes."""
+"""PC speaker tunes from Typing Tutor 4: one square-wave voice, timed by the 18.2 Hz clock tick."""
 import array
-import math
+import threading
 
-RATE, LEVEL = 22050, 7000
+CLOCK, TICK = 1193180, 65536 / 1193180
+RATE, LEVEL = 22050, 4500
 SINK = "autoaudiosink"
-STEPS = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
+MUSIC = ("boomlet", "ship")
 
-# seconds for one beat, then notes: name, octave and (after a colon) beats; "-" is a rest
 TUNES = {
-    "slip": (.05, "D3 -:.5"),
-    "shoo": (.05, "E5 A5 B5:2"),
-    "dark": (.14, "A4 F4 D4 B3:3"),
-    "firefly": (.11, "B5 F#6 D6 F#6 -:2 A5 E6 C#6 E6 -:2 G5 D6 B5 D6 -:2 F#5 C#6 E6 A6:4 -:2 "
-                     "B5 F#6 D6 F#6 -:2 G5 E6 C#6 A5 -:2 B5:6"),
-    "hawkmoth": (.17, "E3:2 B3 G3 B3 -  D3:2 A3 F#3 A3 -  C3:2 G3 E3 G3 -  B2:2 F#3 D#3 F#3 -  "
-                      "E3:2 B3 G3 E4 D4  C4:2 A3 F#3 A3 -  G3 F#3 E3 D#3 F#3 B2  E3:5"),
-    "morning": (.13, "G4 B4 D5 E5:2 D5 G5:4"),
-    "finish": (.16, "D5:2 A4 B4 G4:2 D4:4")}
-MUSIC = ("firefly", "hawkmoth")           # may go on for a while; everything else is brief
+    "boomlet": [[603, 2], [0, 0], [639, 2], [0, 0], [677, 2], [0, 0], [718, 2], [0, 0], [760, 2], [0, 0], [806, 2], [0, 0], [854, 2], [0, 0], [898, 2], [0, 0], [958, 2], [0, 0], [1015, 2], [0, 0], [1076, 2], [0, 0], [1140, 2], [0, 0], [1207, 2], [0, 0], [1279, 2], [0, 0], [1355, 2], [0, 0], [1436, 2], [0, 0], [1521, 2], [0, 0], [1612, 2], [0, 0], [1708, 2], [0, 0], [1796, 2], [0, 0], [1917, 2], [0, 0], [2031, 2], [0, 0], [2152, 2], [0, 0], [2280, 2], [0, 0], [2415, 2], [0, 0], [2559, 2], [0, 0], [2711, 2], [0, 0], [2873, 2], [0, 0], [3043, 2], [0, 0], [3224, 2], [0, 0], [3416, 2], [0, 0], [3592, 2], [0, 0], [3835, 2], [0, 0], [4063, 2], [0, 0], [4304, 2], [0, 0], [4560, 2], [0, 0], [4831, 2], [0, 0], [5119, 2], [0, 0], [5423, 2], [0, 0], [5746, 2], [0, 0], [6087, 2], [0, 0], [6449, 2], [0, 0], [6833, 2], [0, 0], [7185, 2], [0, 0], [7670, 2], [0, 0], [8126, 2], [0, 0], [8609, 2], [0, 0], [9121, 2], [0, 0], [9663, 2], [0, 0], [10238, 2], [0, 0], [10847, 2], [0, 0], [11492, 2], [0, 0], [12176, 2], [0, 0], [12900, 2], [0, 0], [13667, 2], [0, 0], [14370, 2], [0, 0], [15340, 2], [0, 0], [16253, 2], [0, 0], [17220, 2], [0, 0], [18244, 2], [0, 0], [19329, 2], [0, 0], [20476, 2], [0, 0], [21694, 2], [0, 0], [22985, 2], [0, 0], [24355, 2], [0, 0], [25804, 2], [0, 0], [27335, 2], [0, 0], [28744, 2], [0, 0], [30680, 2], [0, 0], [32511, 2], [0, 0], [34445, 2], [0, 0], [36488, 2], [0, 0]],
+    "ship": [[4831, 1], [0, 0], [4831, 1], [0, 0], [4831, 2], [0, 1], [4831, 1], [0, 0], [4831, 1], [0, 0], [4831, 2], [0, 1], [4831, 1], [0, 0], [4831, 1], [0, 0], [3619, 2], [0, 1], [3224, 2], [0, 1], [2873, 2], [0, 1], [4831, 1], [0, 0], [4831, 1], [0, 0], [4831, 2], [0, 1], [4831, 1], [0, 0], [4831, 1], [0, 0], [3619, 2], [0, 1], [2873, 1], [0, 0], [2873, 1], [0, 0], [3224, 2], [0, 1], [3834, 2], [0, 1], [4831, 2], [0, 1], [4831, 1], [0, 0], [4831, 1], [0, 0], [4831, 2], [0, 1], [4831, 1], [0, 0], [4831, 1], [0, 0], [4831, 2], [0, 1], [4831, 1], [0, 0], [4831, 1], [0, 0], [3619, 2], [0, 1], [3224, 2], [0, 1], [2873, 2], [0, 1], [3619, 1], [0, 0], [2873, 1], [0, 0], [2415, 5], [0, 0], [2415, 1], [0, 0], [2711, 1], [0, 0], [2873, 1], [0, 0], [3224, 1], [0, 0], [3619, 2], [0, 1], [2873, 2], [0, 1], [3619, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [1207, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [1207, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [898, 2], [0, 1], [806, 2], [0, 1], [718, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [1207, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [898, 2], [0, 1], [718, 1], [0, 0], [718, 1], [0, 0], [806, 2], [0, 1], [958, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [1207, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [1207, 2], [0, 1], [1207, 1], [0, 0], [1207, 1], [0, 0], [898, 2], [0, 1], [806, 2], [0, 1], [718, 2], [0, 1], [898, 1], [0, 0], [718, 1], [0, 0], [603, 5], [0, 0], [603, 1], [0, 0], [677, 1], [0, 0], [718, 1], [0, 0], [806, 1], [0, 0], [898, 2], [0, 1], [718, 2], [0, 1], [898, 2], [0, 1]],
+    "landed": [[18241, 1], [0, 0], [16251, 1], [0, 0], [14478, 1], [0, 0]],
+    "hit": [[1809, 1], [0, 0], [2031, 1], [0, 0], [2280, 1], [0, 0]],
+    "miss": [[1140, 1], [0, 0]],
+}
 
 
-def pitch(note):
-    """"F#4" -> its frequency."""
-    name, octave = note[:-1], int(note[-1])
-    return 440 * 2 ** ((STEPS[name[0]] + name.count("#")) / 12 + octave - 4)
-
-
-def render(tune):
-    """A tune as 16-bit mono samples: soft plucked notes that ring for as long as they last."""
-    beat, notes = tune
-    out = array.array("h")
-    for item in notes.split():
-        name, _, beats = item.partition(":")
-        n = round(float(beats or 1) * beat * RATE)
-        if name == "-":
+def render(notes):
+    """[[timer divisor, ticks], ...] -> 16-bit mono samples."""
+    notes = [n for n in notes if n[1]]
+    out, at = array.array("h"), 0
+    for i, (div, ticks) in enumerate(notes):
+        at += ticks
+        n = round(at * TICK * RATE) - len(out)
+        if not div:
             out.extend([0] * n)
             continue
-        w = 2 * math.pi * pitch(name) / RATE
-        for i in range(n):
-            fade = min(1, i / 90, (n - i) / 200) * math.exp(-2.2 * i / n)
-            out.append(int(LEVEL * fade * (math.sin(w * i) + .35 * math.sin(2 * w * i) + .15 * math.sin(3 * w * i))))
+        # a repeated note needs a breath, or two would sound like one long one
+        rest = RATE // 125 if i + 1 < len(notes) and notes[i + 1][0] == div else 0
+        step, edge, phase, before = CLOCK / div / RATE, RATE // 1000, 0.0, 0.0
+        n -= rest
+        for k in range(n):
+            phase = (phase + step) % 1
+            now = phase if phase < .5 else 1 - phase
+            # the average of the square wave over this sample, so high notes don't alias
+            out.append(int((now - before) / step * LEVEL * min(1, k / edge, (n - k) / edge)))
+            before = now
+        out.extend([0] * rest)
     return out
 
 
 class Speaker:
-    """Plays one sound at a time. The pipeline rests in READY between sounds, which keeps the audio
-    device open so that short ones start promptly."""
+    """One pipeline kept PLAYING with silence when idle, so short beeps start immediately,
+    never clip on sink wake-up, and re-trigger on every held-key repeat."""
+
+    CHUNK = 256                                     # ~11.6 ms at 22050 Hz
 
     def __init__(self, enabled, bell):
         self.enabled, self.bell = enabled, bell    # enabled() -> is sound switched on?
-        self.samples, self.playing = {}, ""
-        self.gst = self.pipe = None
-        self.broken = False
+        self.tunes, self.samples = TUNES, {}
+        self.gst = self.pipe = self.src = None
+        self.playing = ""
+        self.broken = not self.tunes
+        self._lock = threading.Lock()
+        self._data = None
+        self._pos = 0
+        self._pts = 0
+        # Inaudible ±1 LSB (~-90 dBFS) keep-alive so PipeWire/hardware amps don't auto-mute after ~3s of zeros
+        self._silence = array.array("h", (1 if i % 2 else -1 for i in range(self.CHUNK))).tobytes()
 
     def _open(self):
         if self.pipe or self.broken:
@@ -67,57 +73,76 @@ class Speaker:
         self.gst = Gst
         try:
             self.pipe = Gst.parse_launch(
-                f"appsrc name=src format=time caps=audio/x-raw,format=S16LE,rate={RATE},channels=1,"
-                f"layout=interleaved ! audioconvert ! audioresample ! {SINK}")
-        except GLib.Error:                          # a GStreamer plugin is missing
+                f"appsrc name=src is-live=true format=time block=false max-bytes={self.CHUNK * 8} "
+                f"caps=audio/x-raw,format=S16LE,rate={RATE},channels=1,layout=interleaved "
+                f"! audioconvert ! audioresample ! {SINK}")
+        except GLib.Error:                            # a needed GStreamer plugin is missing
             self.broken = True
             return
         self.src = self.pipe.get_by_name("src")
-        self.src.set_property("max-bytes", 0)
+        self.src.connect("need-data", self._feed)
         bus = self.pipe.get_bus()
         bus.add_signal_watch()
-        bus.connect("message::eos", lambda *_a: self.stop())
         bus.connect("message::error", lambda *_a: self.close())
-        self.pipe.set_state(Gst.State.READY)
+        self._pts = 0
+        self.pipe.set_state(Gst.State.PLAYING)
+
+    def _feed(self, src, _length):
+        with self._lock:
+            if self._data is not None and self._pos < len(self._data):
+                end = self._pos + self.CHUNK
+                chunk = self._data[self._pos:end].tobytes()
+                self._pos = end
+                if self._pos >= len(self._data):
+                    self._data = None
+                    self._pos = 0
+                    self.playing = ""
+                if len(chunk) < len(self._silence):
+                    chunk += self._silence[len(chunk):]
+            else:
+                chunk = self._silence
+            pts = self._pts
+            self._pts += self.CHUNK
+        buf = self.gst.Buffer.new_wrapped(chunk)
+        buf.pts = pts * self.gst.SECOND // RATE
+        buf.duration = self.CHUNK * self.gst.SECOND // RATE
+        src.emit("push-buffer", buf)
 
     def play(self, name):
         if not self.enabled():
             return
-        if self.playing in MUSIC and name == "slip":
-            return                                  # not worth breaking off a tune
+        if self.playing in MUSIC and name == "miss":  # not worth breaking off a tune
+            return
         self._open()
         if self.broken:
-            if name == "slip":
+            if name == "miss":
                 self.bell()
             return
-        self.stop()
         if name not in self.samples:
-            self.samples[name] = render(TUNES[name])
-        data = self.samples[name]
-        buf = self.gst.Buffer.new_wrapped(data.tobytes())
-        buf.pts, buf.duration = 0, len(data) * self.gst.SECOND // RATE
-        self.playing = name
-        self.pipe.set_state(self.gst.State.PLAYING)
-        self.src.emit("push-buffer", buf)
-        self.src.emit("end-of-stream")
+            self.samples[name] = render(self.tunes[name])
+        with self._lock:
+            self._data = self.samples[name]
+            self._pos = 0
+            self.playing = name
 
     def stop(self):
-        if self.playing:
+        with self._lock:
+            self._data = None
+            self._pos = 0
             self.playing = ""
-            self.pipe.set_state(self.gst.State.READY)
-            bus = self.pipe.get_bus()               # forget messages about the sound just ended
-            bus.set_flushing(True)
-            bus.set_flushing(False)
 
     def hush(self):
-        """End a tune, but let a brief sound finish."""
-        if self.playing in MUSIC:
-            self.stop()
+        """End the music but let a short effect finish."""
+        with self._lock:
+            if self.playing in MUSIC:
+                self._data = None
+                self._pos = 0
+                self.playing = ""
 
     def close(self):
         """Let go of the audio device; the next sound opens it again."""
-        self.playing = ""
+        self.stop()
         if self.pipe:
             self.pipe.get_bus().remove_signal_watch()
             self.pipe.set_state(self.gst.State.NULL)
-            self.pipe = None
+            self.pipe = self.src = None

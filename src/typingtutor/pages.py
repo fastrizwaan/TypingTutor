@@ -7,7 +7,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from .course import DIGITS, FIRST, GROUPS, KEYS, MARKS, PAD_KEYS, Run, percent, wpm
+from .course import DIGITS, FIRST, GROUPS, HOME_ROW, KEYS, MARKS, PAD_KEYS, Run, percent, wpm
 from .widgets import KeyboardChart, TypingBox, finger_of, home_of
 from .writer import wrap
 
@@ -134,7 +134,7 @@ class TypingPage(Adw.NavigationPage):
         if not run:
             return
         if run.key(c, now) == "bad":
-            self.app.speaker.play("slip")
+            self.app.speaker.play("miss")
         self.box.refresh()
         self._guide()
         if run.done:
@@ -242,37 +242,56 @@ class LessonPage(TypingPage):
         new = c.advance()
         if new == "shift":
             self.show_message("Capital Letters", CAPITALS, self.sentences, "D", "")
+        elif new and new in HOME_ROW:
+            c.taught()
+            c.prepare()
+            self.show_message(f"New home key: {key_name(new)}", [
+                f"Use your {finger_of(new)} to strike the ‘{key_name(new)}’ key. Remember to "
+                "position your fingers over the home keys and reach from there to all other parts "
+                "of the keyboard."], lambda: self.sentences(new), new, "")
         elif new:
             self.meet(new, lambda: (c.taught(), c.prepare(), self.sentences(new)))
         else:
             self.sentences()
 
-    def meet(self, key, then):
-        """Two gentle exercises for one key: with its home key, then in use."""
-        c, w = self.course, self.course.writer
+    def meet(self, key, then, times=3):
+        """Alternating home+key drills (e.g. 'kiki ikki ...') three times, matching typing-tutor-4."""
+        w = self.course.writer
         home = home_of(key)
         partner = home if home != key else "f" if home in "asd" else "j"
-        note = f"{key_name(key)} is for your {finger_of(key)}"
         if home != key:
-            note += f", reaching from {key_name(home)}"
+            note = f"Use your {finger_of(home)} to strike both the ‘{key_name(home)}’ and ‘{key_name(key)}’ keys."
+        else:
+            note = f"Use your {finger_of(key)} to strike the ‘{key_name(key)}’ key."
         self.heading.set_subtitle(f"New key: {key_name(key)}")
         self.show_watch([key])
-        usable = key in c.known()
-        words = "" if not usable else w.plain(60, key) if key.isalpha() else w.sentence(key)
-        second = wrap(words, WIDTH) if key in words.lower() else [w.key_drill(key, partner, 10)]
-        self.show_run([w.key_drill(key, partner, 5)], lambda r: (self.show_result(r), self.show_run(
-            second, lambda r2: (self.show_result(r2), then()), note, keyboard=True, record=False)),
-            note, keyboard=True, record=False)
+
+        def again(n):
+            if n == 0:
+                then()
+            else:
+                self.show_run([w.key_drill(key, partner, 5)],
+                              lambda r: (self.show_result(r), again(n - 1)),
+                              note, keyboard=True, record=False)
+
+        again(times)
 
     def sentences(self, key=""):
         c = self.course
         c.prepare()
-        text = c.writer.passage(c.length)
-        if key and key not in text.lower():
-            text = " ".join(filter(None, (c.writer.sentence(key) or c.writer.plain(20, key), text)))
+        if len(c.known()) <= len(HOME_ROW):
+            text = c.writer.plain(26, key)
+            lines = wrap(text, 26)[:1]
+            cols = 27
+        else:
+            text = c.writer.passage(c.length)
+            if key and key not in text.lower():
+                text = " ".join(filter(None, (c.writer.sentence(key) or c.writer.plain(20, key), text)))
+            lines = wrap(text, WIDTH)
+            cols = WIDTH + 1
         self.heading.set_subtitle(f"Drill {self.drill} of {c.drills}")
-        self.show_watch(c.ranked(text)[:3])
-        self.show_run(wrap(text, WIDTH), self.drill_done, columns=WIDTH + 1)
+        self.show_watch(c.ranked(" ".join(lines))[:3])
+        self.show_run(lines, self.drill_done, columns=cols)
 
     def drill_done(self, run):
         self.show_result(run)

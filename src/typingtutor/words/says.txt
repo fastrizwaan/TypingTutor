@@ -2,3 +2,8 @@
 admit/admitted/admitting, announce, argue, babble, bark, bawl, beg/begged/begging, bellow, bleat, blurt out, boast, boom, cackle, chant, chirp, confess, croak, croon, cry, declare, drawl, drone, exclaim, explain, gasp, gloat, gossip, groan, growl, grumble, grunt, gurgle, hiss, holler, hoot, howl, insist, intone, jeer, joke, lament, lie/lied/lying, lisp, moan, mumble, murmur, mutter, object,
 pant, plead, preach, proclaim, promise, purr, quip/quipped/quipping, rant, recite, repeat, reply, roar, say/said/saying, scoff, scream, screech, shout, shriek, sigh, sing/sang/singing, snap/snapped/snapping, snarl, sneer, sniff, snort, splutter, squawk, squeak, squeal, stammer, stutter, swear/swore/swearing, think/thought/thinking, trill, vow, wail, warble, warn, wheeze, whimper,
 whine, whisper, yap/yapped/yapping, yell, yelp
+talk, jest, attest, state, titter, assert, relate, falter, retort, note, snicker, call, contend, accord, discern, scold, condescend, reflect,
+coo, chatter, chortle, report, represent, depict, carp, nitpick, prattle, consult, discuss, feud, fuss, taunt, utter, pronounce, articulate,
+enunciate, thunder, spout, inform, complain, mock, affirm, claim, prompt, command, remark, comment, mention, communicate, impart, muse,
+smile, yodel, laugh, digress, allege, wisecrack, warrant, crow, reveal, slaver, avow, voice, convey, blather, brawl, bicker, bluster, barter,
+banter, upbraid, observe, jabber, gabble, express, quaver, buzz, vocalize

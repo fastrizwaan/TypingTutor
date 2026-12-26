@@ -3,3 +3,10 @@ admire, adore, advise, alarm, amaze, amuse, annoy, applaud, arrest, astonish, av
 encourage, enrage, entertain, envy, escort, evict, fascinate, flatter, follow, forgive/forgave/forgiving, frighten, greet, haunt, heckle, hire, hoodwink, humour, hypnotise, imitate, impersonate, impress, infuriate, inspire, interrupt, interview, intrigue, invite, irritate, jostle, judge, lecture, marry, mesmerise, mimic/mimicked/mimicking, mock, mystify, nudge, nurse, observe,
 offend, outrun/outran/outrunning, outsmart, outwit/outwitted/outwitting, overhear/overheard/overhearing, pamper, pester, persuade, provoke, pursue, puzzle, reassure, recognise, reform, rescue, respect, reward, ridicule, rival/rivalled/rivalling, scold, serenade, shock, shun/shunned/shunning, soothe, spook, startle, summon, surprise, tease, telephone, terrify, thank, thwart, torment, trust, tutor,
 unmask, unnerve, vaccinate, warn, welcome, wake/woke/waking, worry
+assess, ask, saddle, seal, leak, jell, kiss, sail, dial, aid, ail, fill, file, assail, fail, jail, jilt, need, nettle, desert, restrain,
+desire, start, irk, rile, toss, joke, honor, thrash, harass, consider, reckon, confront, incite, accept, help, caution, uplift, confuse,
+renounce, support, accuse, sue, pull, rouse, cuff, clout, punch, churn, humiliate, intimidate, promote, maintain, compliment, deem,
+implicate, impeach, mourn, stimulate, prompt, smack, thump, foam, discourage, regard, charge, engage, disengage, agitate, surge, answer,
+want, whack, wallop, whisk, swirl, jaywalk, love, elevate, evaluate, involve, motivate, move, activate, abandon, embrace, befriend, belittle,
+abate, abdicate, believe, blame, buffet, belabor, batter, clobber, bother, badger, disturb, exalt, pique, energize, mobilize, immobilize,
+paralyze

@@ -1,12 +1,9 @@
-"""Moth Watch: moths carry words towards your lamps, and typing a word sends its moth home.
+"""Letter Invaders, rebuilt from Typing Tutor 4.
 
-A word is worth its length squared. Every ten keys without a slip add one to the bonus that
-multiplies it, up to four; a slip takes the bonus away. A firefly rises from the grass now and then
-and relights a lamp if you catch it. From the third night slow hawkmoths bring long words, or
-two words at once for those who switch that on.
+Scoring is the original's: 10 points for a word's first letter, 20 for the second and
+so on; a miss costs 10; Boomlets are worth 50; a Word Ship counts double.
 """
 import datetime
-import math
 import random
 
 import gi
@@ -15,159 +12,144 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Graphene, Gtk, Pango
 
+from .course import HOME_ROW, LETTERS
 from .pages import char_of
-from .widgets import accent, draw_text, error_colour, faded, fill_round, rgba
+from .widgets import accent, draw_text, error_colour, faded
 
-LAMPS = 4
-STREAK = 10
-BEST_BONUS = 4
+LIVES = 5
 
 
-class Moth:
-    """`x` and `height` run from 0 to 1; a moth at height 0 has reached the lamps."""
+def word_score(word):
+    return sum(10 * (i + 1) for i in range(len(word)))
 
-    def __init__(self, word, x, speed, kind="moth", sway=0.0):
-        self.word, self.home_x, self.speed, self.kind, self.sway = word, x, speed, kind, sway
-        self.height = 0.0 if kind == "firefly" else 1.0
-        self.age, self.typed = 0.0, 0
 
-    @property
-    def x(self):
-        return min(1, max(0, self.home_x + self.sway * math.sin(self.age * 1.7)))
+class Invader:
+    def __init__(self, word, x, y, vx, vy, kind="word"):
+        self.word, self.x, self.y, self.vx, self.vy, self.kind = word, x, y, vx, vy, kind
+        self.typed = 0
 
     @property
-    def worth(self):
-        return len(self.word) ** 2
+    def points(self):
+        return 50 if self.kind == "boomlet" else word_score(self.word) * (2 if self.kind == "ship" else 1)
 
 
-class Watch:
-    """The rules, without any drawing. `say` is told what happens so it can be heard."""
+class Battle:
+    """Rules only; positions run from 0 to 1 in both directions."""
 
-    def __init__(self, writer, say=lambda _event: None, rng=None, phrases=False):
-        self.writer, self.say, self.rng, self.phrases = writer, say, rng or random.Random(), phrases
-        self.score = self.hits = self.slips = self.streak = 0
-        self.lamps, self.night = LAMPS, 0
-        self.next_night()
+    def __init__(self, writer, say=lambda _event: None, rng=None):
+        self.writer, self.say, self.rng = writer, say, rng or random.Random()
+        self.score = self.hits = self.misses = 0
+        self.lives, self.round = LIVES, 0
+        self.words = []
+        self.next_round()
 
-    @property
-    def bonus(self):
-        return min(BEST_BONUS, 1 + self.streak // STREAK)
-
-    def next_night(self):
-        self.night += 1
-        self.moths, self.target = [], None
-        self.waiting = 8 + 3 * self.night
-        self.pause = .6
-        self.night_hits = self.night_slips = 0
+    def next_round(self):
+        self.round += 1
+        self.invaders, self.target = [], None
+        self.to_come = 10 + 4 * self.round
+        self.wait = 0.5
+        self.round_hits = self.round_misses = 0
 
     def _word(self):
-        w = self.writer
-        if w.digits and self.rng.random() < .12:
-            return "".join(self.rng.choices(w.digits, k=3))
-        for _ in range(20):
-            word = max(w.plain(1, w.target()).replace(";", " ").split(), key=len)
-            # different first letters make it clear which moth is meant
-            if len(word) < 13 and all(m.word[0] != word[0] for m in self.moths):
-                break
-        return word[:12]
+        while not self.words:
+            w = self.writer
+            keep_known, keep_shift = set(w.known), w.shift
+            if len(keep_known) < len(HOME_ROW):       # the game assumes both halves of the home row
+                w.learn(HOME_ROW, keep_shift)
+            raw = w.plain(40)
+            self.words = [x for x in raw.replace(";", " ").split() if x and len(x) < 16]
+            if w.known != keep_known:
+                w.learn("".join(sorted(keep_known)), keep_shift)
+        return self.words.pop(0)
 
-    def _phrase(self):
-        """What a hawkmoth brings: one long word, or two words if the student likes a challenge."""
-        w = self.writer
-        if not self.phrases:
-            long = {t.lower() for slot in ("look", "thing", "creature", "food", "manner")
-                    for part in w.candidates(slot) for _b, t in part if t.isalpha() and 8 <= len(t) <= 13}
-            return self.rng.choice(sorted(long)) if long else self._word()
-        if w.candidates("look") and w.candidates("thing"):
-            return f"{w._word('look', '', '')} {w._word('thing', '', '')}".lower()
-        return f"{self._word()} {self._word()}"
+    def _known_keys(self):
+        known = [c for c in LETTERS if c in self.writer.known]
+        return known if len(known) >= len(HOME_ROW) else list(HOME_ROW)
 
-    def _send(self):
-        r, special = self.rng.random(), any(m.kind != "moth" for m in self.moths)
-        pace = .042 + .009 * self.night
-        if not special and self.night >= 2 and self.lamps < LAMPS and r < .2:
-            return Moth(self._word(), self.rng.uniform(.1, .9), .11, "firefly", .1)
-        if not special and self.night >= 3 and r < .32:
-            return Moth(self._phrase(), self.rng.random(), pace * .55, "hawkmoth", .04)
-        return Moth(self._word(), self.rng.random(), pace * self.rng.uniform(.8, 1.2), sway=.06)
+    def _spawn(self):
+        speed = 0.045 + 0.012 * self.round
+        special = any(i.kind != "word" for i in self.invaders)     # one at a time: each has its own tune
+        roll = self.rng.random()
+        if self.round >= 3 and roll < .12 and not special:
+            return Invader(self._word(), 0.0, 0.05, 0.11 + .01 * self.round, 0, "ship")
+        if self.round >= 2 and roll < .32 and not special:
+            return Invader(self.rng.choice(self._known_keys()), self.rng.random(), 0, 0, speed * 2.2, "boomlet")
+        return Invader(self._word(), self.rng.random(), 0, 0, speed * self.rng.uniform(.85, 1.15))
 
     def tick(self, dt):
-        """Let time pass. Returns "morning" when the night is over, "dark" when the last lamp is out."""
-        self.pause -= dt
-        if self.waiting and self.pause <= 0 and len(self.moths) < 3 + self.night:
-            m = self._send()
-            self.moths.append(m)
-            if m.kind != "moth":
-                self.say(m.kind)
-            self.waiting -= 1
-            self.pause = max(.8, 2.6 - .2 * self.night)
-        for m in list(self.moths):
-            m.age += dt
-            m.height += m.speed * dt * (1 if m.kind == "firefly" else -1)
-            if m.kind == "firefly" and m.height >= 1:
-                self._gone(m)
-            elif m.height <= 0 and m.kind != "firefly":
-                self._gone(m)
-                self.lamps -= 1
-                self.streak = 0
-                self.say("dark")
-                if not self.lamps:
-                    return "dark"
-        return "morning" if not self.waiting and not self.moths else None
+        """Advance; returns "over", "round" (cleared) or None."""
+        self.wait -= dt
+        if self.to_come and self.wait <= 0 and len(self.invaders) < 4 + self.round:
+            self.invaders.append(self._spawn())
+            if self.invaders[-1].kind != "word":
+                self.say(self.invaders[-1].kind)
+            self.to_come -= 1
+            self.wait = max(.7, 2.4 - .22 * self.round)
+        for i in list(self.invaders):
+            i.x += i.vx * dt
+            i.y += i.vy * dt
+            if i.kind == "ship" and i.x >= 1:       # escaped, no harm done
+                self._remove(i)
+            elif i.y >= 1:
+                self._remove(i)
+                self.say("landed")
+                self.lives -= 1
+                if self.lives <= 0:
+                    return "over"
+        return "round" if not self.to_come and not self.invaders else None
 
-    def _gone(self, m):
-        self.moths.remove(m)
-        if self.target is m:
+    def _remove(self, i):
+        self.invaders.remove(i)
+        if i.kind != "word":
+            self.say("quiet")
+        if self.target is i:
             self.target = None
-        if m.kind != "moth":
-            self.say("hush")
 
     def type(self, c):
-        """Type a character; True if it was wanted."""
+        """Returns True for a hit."""
         if not self.target:
-            near = [m for m in self.moths if m.word[0] == c]
-            self.target = min(near, key=lambda m: m.height / m.speed, default=None)
-        m = self.target
-        if not m or m.word[m.typed] != c:
-            if c == " ":
-                self.let_go()
-                return False
-            self.slips += 1
-            self.night_slips += 1
-            self.streak = 0
-            self.say("slip")
+            fits = [i for i in self.invaders if i.word[0] == c]
+            self.target = max(fits, key=lambda i: i.y + (i.x if i.kind == "ship" else 0), default=None)
+        t = self.target
+        if not t or t.word[t.typed] != c:
+            self.misses += 1
+            self.round_misses += 1
+            self.score = max(0, self.score - 10)
+            self.say("miss")
             return False
-        m.typed += 1
+        t.typed += 1
         self.hits += 1
-        self.night_hits += 1
-        self.streak += 1
-        if m.typed == len(m.word):
-            self.score += m.worth * self.bonus
-            if m.kind == "firefly":
-                self.lamps = min(LAMPS, self.lamps + 1)
-            self._gone(m)
-            self.say("shoo")
+        self.round_hits += 1
+        if t.typed == len(t.word):
+            self.score += t.points
+            self._remove(t)
+            self.say("hit")
         return True
 
-    def let_go(self):
-        """Leave the present word for another."""
+    def release(self):
         if self.target:
             self.target.typed = 0
             self.target = None
 
-    def night_accuracy(self):
-        n = self.night_hits + self.night_slips
-        return round(100 * self.night_hits / n) if n else 0
+    @property
+    def round_accuracy(self):
+        n = self.round_hits + self.round_misses
+        return 100 * self.round_hits // n if n else 0
+
+    def bonus(self):
+        b = self.round_accuracy * 5 if self.round_accuracy >= 80 else 0
+        self.score += b
+        return b
 
 
-class Garden(Gtk.Widget):
-    """Draws the watch: a dusky garden with lamps along the bottom."""
-    __gtype_name__ = "MothGarden"
+class Sky(Gtk.Widget):
+    __gtype_name__ = "InvaderSky"
 
     def __init__(self):
-        super().__init__(hexpand=True, vexpand=True, overflow=Gtk.Overflow.HIDDEN)
-        self.watch = None
-        self.update_property([Gtk.AccessibleProperty.LABEL], ["Moths carrying words"])
+        super().__init__(hexpand=True, vexpand=True)
+        self.battle = None
+        self.set_overflow(Gtk.Overflow.HIDDEN)
+        self.update_property([Gtk.AccessibleProperty.LABEL], ["Falling words"])
 
     def do_measure(self, orientation, _for):
         n = 320 if orientation == Gtk.Orientation.HORIZONTAL else 260
@@ -175,87 +157,88 @@ class Garden(Gtk.Widget):
 
     def do_snapshot(self, snap):
         w, h, ink = self.get_width(), self.get_height(), self.get_color()
-        ground = h - 46
-        snap.append_color(faded(ink, .06), Graphene.Rect().init(0, ground, w, h - ground))
-        if not self.watch:
+        ground = h - 14
+        snap.append_color(faded(ink, .3), Graphene.Rect().init(0, ground, w, 2))
+        if not self.battle:
             return
-        for i in range(LAMPS):
-            x, lit = w * (i + .5) / LAMPS, i < self.watch.lamps
-            if lit:
-                fill_round(snap, x - 26, ground - 14, 52, 52, 26, rgba("rgba(248,196,60,.18)"))
-            fill_round(snap, x - 9, ground + 3, 18, 22, 6, rgba("#e5a50a") if lit else faded(ink, .2))
-            snap.append_color(faded(ink, .5), Graphene.Rect().init(x - 12, ground + 25, 24, 3))
-        for m in self.watch.moths:
-            lay = self.create_pango_layout(m.word)
+        for i in self.battle.invaders:
+            lay = self.create_pango_layout(i.word)
             f = Pango.FontDescription("monospace bold")
-            f.set_absolute_size((23 if m.kind == "hawkmoth" else 19) * Pango.SCALE)
+            f.set_absolute_size((26 if i.kind == "boomlet" else 20) * Pango.SCALE)
             lay.set_font_description(f)
             tw, th = lay.get_pixel_size()
-            wing = 13 + 3 * math.sin(m.age * 14)
-            x, y = 34 + m.x * max(0, w - tw - 68), (1 - m.height) * (ground - th)
-            colour = {"moth": ink, "hawkmoth": error_colour(), "firefly": rgba("#c88800")}[m.kind]
-            for side in (x - 18, x + tw + 18):          # a wing each side of the word
-                fill_round(snap, side - wing / 2, y + 2, wing, th - 4, wing / 2, faded(colour, .3))
-            if m is self.watch.target:
-                fill_round(snap, x - 5, y - 2, tw + 10, th + 4, 6, faded(accent(), .25))
-            draw_text(snap, lay, x, y, faded(colour, .3) if m.typed else colour)
-            if m.typed:
-                lay.set_text(m.word[m.typed:], -1)
-                draw_text(snap, lay, x + tw * m.typed / len(m.word), y, colour)
+            if i.kind == "ship":
+                x, y = -tw + i.x * (w + tw), 10
+            else:
+                x, y = 8 + i.x * max(0, w - tw - 16), i.y * (ground - th)
+            colour = {"word": ink, "boomlet": error_colour(), "ship": accent()}[i.kind]
+            if i is self.battle.target:
+                snap.append_color(faded(accent(), .22), Graphene.Rect().init(x - 5, y - 2, tw + 10, th + 4))
+            if i.kind == "ship":
+                snap.append_color(faded(accent(), .6), Graphene.Rect().init(x, y + th + 2, tw, 2))
+            draw_text(snap, lay, x, y, faded(colour, .3) if i.typed else colour)
+            if i.typed:
+                rest = i.word[i.typed:]
+                lay.set_text(rest, -1)
+                draw_text(snap, lay, x + tw * i.typed / len(i.word), y, colour)
 
 
-INTRO = ("It is a warm evening and you have been left in charge of the garden lamps. The moths would like a "
-         "word. Several, in fact.\n\nType the word a moth is carrying and it will flutter off home. Long words "
-         "are worth far more than short ones, and a run of ten keys without a slip raises your bonus.\n\n"
-         "Changed your mind about a word? Press Space or Backspace to let it go.")
-NEWS = {2: "If a lamp has gone out, look for a firefly rising from the grass. Catch it to light the lamp again.",
-        3: "The hawkmoths have heard about you. They are slow, but they bring long words."}
-QUIET = ("The moths are regrouping behind the shed.", "Somewhere, a moth is reading a dictionary.",
-         "The snails send their regards.", "You have time for half a biscuit.")
+INTRO = [
+    ("Rogue letters are raining down on the language! Armed with stray words, they're out to scramble "
+     "every sentence they touch. Can you type them out of the sky first?"),
+    ("Rest your fingers on the home row and finish each falling word before it hits the ground."),
+    ("Scoring builds with each letter: 10 points for the first, 20 for the second, 30 for the third, "
+     "and so on. Every typo costs 10 points.")]
+NEWS = {
+    2: "Heads up for round 2! The invaders are dropping Boomlets now. They fall fast, and clearing "
+       "one earns a quick 50 points.",
+    3: "Nice defending! Word Ships are now racing across the top of the screen to resupply the fleet. "
+       "Knock one out before it escapes for double the word's points."}
 
 
 class GamePage(Adw.NavigationPage):
     def __init__(self, app):
-        super().__init__(title="Moth Watch")
+        super().__init__(title="Letter Invaders")
         self.app, self.course = app, app.course
         view = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        self.heading = Adw.WindowTitle(title="Moth Watch")
+        self.heading = Adw.WindowTitle(title="Letter Invaders")
         header.set_title_widget(self.heading)
         view.add_top_bar(header)
-        self.garden = Garden()
+        self.sky = Sky()
         self.status = Gtk.Label(css_classes=["numeric", "heading"], margin_top=8, margin_bottom=8)
-        self.game = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.game.append(self.status)
-        self.game.append(self.garden)
+        game = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        game.append(self.status)
+        game.append(self.sky)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.panel = Adw.StatusPage()
         self.button = Gtk.Button(halign=Gtk.Align.CENTER, css_classes=["pill", "suggested-action"])
         self.button.connect("clicked", lambda _b: self.go())
         self.panel.set_child(self.button)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.stack.add_child(self.panel)
-        self.stack.add_child(self.game)
+        self.stack.add_child(game)
+        self.game = game
         view.set_content(self.stack)
         self.set_child(view)
         self.set_focusable(True)
         keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         keys.connect("key-pressed", self._key)
         self.add_controller(keys)
-        self.connect("hidden", lambda _p: self._pause())
+        self.connect("hidden", lambda _p: self._stop())
         self.connect("shown", lambda _p: self.button.grab_focus())
-        self.ticking, self.last = 0, None
-        self._new()
-        self._panel("Moth Watch", INTRO, "Light the Lamps", self.play)
-
-    def _new(self):
-        self.course.prepare()
-        self.watch = self.garden.watch = Watch(self.course.writer, self._say, phrases=self.course.phrases)
+        self.tick_id, self.last = 0, None
+        self.new_game()
 
     def _say(self, event):
-        self.app.speaker.hush() if event == "hush" else self.app.speaker.play(event)
+        self.app.speaker.hush() if event == "quiet" else self.app.speaker.play(event)
+
+    def new_game(self):
+        self.course.prepare()
+        self.battle = self.sky.battle = Battle(self.course.writer, self._say)
+        self._panel("Letter Invaders", "\n\n".join(INTRO), "Begin Round 1", self.play)
 
     def _panel(self, title, text, label, go):
-        self._pause()
+        self._stop()
         self.panel.set_title(title)
         self.panel.set_description(text)
         self.button.set_label(label)
@@ -267,49 +250,57 @@ class GamePage(Adw.NavigationPage):
         self.stack.set_visible_child(self.game)
         self.grab_focus()
         self.last = None
-        self.ticking = self.garden.add_tick_callback(self._tick)
+        self.tick_id = self.sky.add_tick_callback(self._tick)
 
-    def _pause(self):
+    def _stop(self):
         self.app.speaker.hush()
-        if self.ticking:
-            self.garden.remove_tick_callback(self.ticking)
-            self.ticking = 0
+        if self.tick_id:
+            self.sky.remove_tick_callback(self.tick_id)
+            self.tick_id = 0
 
     def _tick(self, _w, clock):
         now = clock.get_frame_time() / 1e6
-        what = self.watch.tick(min(.1, now - self.last) if self.last else 0)
+        dt = min(.1, now - self.last) if self.last else 0
         self.last = now
-        w = self.watch
-        self.heading.set_subtitle(f"Night {w.night}")
-        self.status.set_text(f"Score {w.score}      Bonus ×{w.bonus}")
-        self.garden.queue_draw()
-        if not what:
-            return True
-        self.ticking = 0
-        self._morning() if what == "morning" else self._dark()
-        return False
+        b = self.battle
+        what = b.tick(dt)
+        self.heading.set_subtitle(f"Round {b.round}")
+        self.status.set_text(f"Score {b.score}      Shields {'●' * b.lives}{'○' * (LIVES - b.lives)}")
+        self.sky.queue_draw()
+        if what == "round":
+            self.tick_id = 0
+            self._round_over()
+            return False
+        if what == "over":
+            self.tick_id = 0
+            self._game_over()
+            return False
+        return True
 
-    def _morning(self):
-        w = self.watch
-        self.app.speaker.play("morning")
-        text = f"Score {w.score}     {w.night_accuracy()}% right     Lamps lit {w.lamps} of {LAMPS}"
-        n = w.night
-        w.next_night()
-        self._panel(f"Morning {n}", f"{text}\n\n{NEWS.get(w.night) or random.choice(QUIET)}",
-                    f"Night {w.night}", self.play)
+    def _round_over(self):
+        b = self.battle
+        text = (f"Hits: {b.round_hits}     Misses: {b.round_misses}     Accuracy: {b.round_accuracy}%\n"
+                f"Accuracy bonus: {b.bonus()}\nScore: {b.score}")
+        n = b.round
+        b.next_round()
+        news = NEWS.get(b.round, "The invasion continues!")
+        self._panel(f"Round {n} Complete", f"{text}\n\n{news}", f"Begin Round {b.round}", self.play)
 
-    def _dark(self):
-        w, c = self.watch, self.course
-        self.app.speaker.play("finish")
-        if w.score:
-            c.scores.append({"score": w.score, "night": w.night, "date": datetime.date.today().isoformat()})
+    def _game_over(self):
+        b, c = self.battle, self.course
+        if b.score:
+            c.scores.append({"score": b.score, "round": b.round, "date": datetime.date.today().isoformat()})
             c.scores = sorted(c.scores, key=lambda s: -s["score"])[:10]
             c.save()
             self.app.refresh()
-        total = w.hits + w.slips
-        self._panel("All the Lamps Are Out", f"Score {w.score}     Night {w.night}     "
-                    f"{round(100 * w.hits / total) if total else 0}% right\n\nThe moths thank you for the literature.",
-                    "Try Again", lambda: (self._new(), self.play()))
+        total = b.hits + b.misses
+        self._panel("The Game Is Over", f"Score: {b.score}\nRound: {b.round}\n"
+                    f"Accuracy: {100 * b.hits // total if total else 0}%", "Play Another Game", self._again)
+
+    def _again(self):
+        self.course.prepare()
+        self.battle = self.sky.battle = Battle(self.course.writer, self._say)
+        self.play()
 
     def _key(self, _c, keyval, _code, state):
         if state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK):
@@ -320,8 +311,8 @@ class GamePage(Adw.NavigationPage):
         if self.stack.get_visible_child() is not self.game:
             return False
         c = char_of(keyval)
-        if c in ("\b", "\n"):
-            self.watch.let_go()
+        if c in ("\b", "\n", " "):
+            self.battle.release()
         elif c:
-            self.watch.type(c.lower())
+            self.battle.type(c)
         return bool(c)

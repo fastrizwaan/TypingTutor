@@ -5,3 +5,8 @@ indigo, ink-stained, ivory, jade, jet black, khaki, lavender, lemon yellow, lila
 mud brown, mulberry, mustard, navy blue, ochre, off-white, olive, orange, pale pink, peach, pearl grey, pillar-box red, pink, plaid, plum, polka-dot, porridge grey,
 purple, raspberry, red, rose pink, royal blue, ruby, rust, sage green, salmon pink, sandy, sapphire, scarlet, sea green, silver, sky blue, slate grey, snow white,
 striped, tartan, teal, terracotta, tomato red, turquoise, ultramarine, vermilion, violet, white, yellow, zigzag
+tan, titian, sienna, streaked, roan, rose, leather, henna, slate-colored, terra-cotta, coral-colored, ocher, incarnadine, checkered, copper,
+sepia, kaleidoscopic, speckled, pied, dappled, chartreuse, russet, puce, platinum, damask, carmine, cadmium, prismatic, multicolored,
+mottled, cyan, polychromatic, forest green, eggshell, gray, kelly green, pearl-white, wine-colored, tawny, walnut, reddish-brown, ruby-red,
+brown, sable, ink black, auburn, umber, bay, blue green, peacock blue, oxford gray, xanthic, saxony green, aqua, antique brown, maize,
+bronze, alizarin, azure

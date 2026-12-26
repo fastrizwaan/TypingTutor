@@ -69,8 +69,18 @@ def fill_round(snap, x, y, w, h, radius, colour, border=None):
         snap.append_border(rr, [1.0] * 4, [border] * 4)
 
 
+def triangle(snap, cx, y, size, up, colour):
+    b = Gsk.PathBuilder()
+    tip, base = (y, y + size) if up else (y + size, y)
+    b.move_to(cx, tip)
+    b.line_to(cx - size * .6, base)
+    b.line_to(cx + size * .6, base)
+    b.close()
+    snap.append_fill(b.to_path(), Gsk.FillRule.WINDING, colour)
+
+
 class TypingBox(Gtk.Widget):
-    """Lines to copy. The next key sits on a coloured block; slips are marked in red."""
+    """Lines to copy: up arrow under the next key, down arrows over mistakes."""
     __gtype_name__ = "TypingBox"
 
     def __init__(self):
@@ -102,7 +112,7 @@ class TypingBox(Gtk.Widget):
 
     def _size(self, width):
         lay = self._layout(100)
-        return max(12.0, min(28.0, 100 * (width - 32) / (lay.get_size()[0] / Pango.SCALE * self.columns)))
+        return max(12.0, min(34.0, 100 * (width - 32) / (lay.get_size()[0] / Pango.SCALE * self.columns)))
 
     def do_get_request_mode(self):
         return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
@@ -112,7 +122,7 @@ class TypingBox(Gtk.Widget):
             return 280, 760, -1, -1
         rows = len(self.run.lines) if self.run else 1
         size = self._size(for_size if for_size > 0 else 280)
-        h = int(rows * size * 2.0 + 28)
+        h = int(rows * size * 2.35 + 24)
         return h, h, -1, -1
 
     def do_snapshot(self, snap):
@@ -127,12 +137,11 @@ class TypingBox(Gtk.Widget):
         spare = width - 32 - cw * self.columns
         # lines wider than the window slide along with the cursor
         x0 = 16 + (spare / 2 if spare >= 0 else max(spare, min(0, (width - 32) / 2 - run.col * cw)))
-        row_h = size * 2.0
+        row_h = size * 2.35
+        arrow = size * .42
         for r, line in enumerate(run.lines):
             top = 12 + r * row_h
-            ty = top + size * .4
-            if r == run.row:
-                fill_round(snap, x0 + run.col * cw - 1, ty - 1, cw + 2, ch + 2, 4, faded(blue, .35), blue)
+            ty = top + arrow + 2
             past = r < run.row
             done = len(line) if past else run.col if r == run.row else 0
             for part, start, colour in ((line[:done], 0, faded(ink, .45)), (line[done:], done, ink)):
@@ -141,7 +150,9 @@ class TypingBox(Gtk.Widget):
                     draw_text(snap, lay, x0 + start * cw, ty, colour)
             for c in run.errors[r]:
                 snap.append_color(faded(red, .22), Graphene.Rect().init(x0 + c * cw, ty, cw, ch))
-                snap.append_color(red, Graphene.Rect().init(x0 + c * cw, ty + ch, cw, 2))
+                triangle(snap, x0 + (c + .5) * cw, top, arrow, False, red)
+            if r == run.row:
+                triangle(snap, x0 + (run.col + .5) * cw, ty + ch, arrow, True, blue)
 
 
 class KeyboardChart(Gtk.Widget):

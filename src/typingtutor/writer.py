@@ -338,10 +338,12 @@ class Writer:
     def plain(self, length, target=""):
         """Loose words, or groups of keys when there are too few words."""
         lists = ("common", "people", "things", "foods", "beasts", "birds")
-        if self.known <= set("asdfjkl;"):
+        home_only = self.known <= set("asdfjkl;")
+        if home_only:
             lists = ("first",)
         # sorted, so that the same seed gives the same text
-        pool = sorted({t.lower() for name in lists for lst in self.candidates(name) for _b, t in lst if len(t) > 1})
+        pool = sorted({t.lower() for name in lists for lst in self.candidates(name) for _b, t in lst
+                       if ((len(t) >= 1 and " " not in t) if home_only else len(t) > 1)})
         out = ""
         while len(out) < length:
             if len(pool) >= 8:
@@ -378,10 +380,17 @@ class Writer:
             out += s
         return out
 
-    def key_drill(self, key, home, groups=7):
-        """Getting to know one key: first with its home key, then in words."""
-        shapes = [home + key + home, key + home + key, key * 2 + home, home * 2 + key, key + home, home + key * 2]
-        return " ".join(self.rng.choices(shapes, k=groups))
+    def key_drill(self, key, home, groups=5):
+        """Getting to know one key against its home key (e.g. 'kiki ikki kiik ...')."""
+        base = home + key + home + key
+        out = [base]
+        for _ in range(max(0, groups - 1)):
+            g = list(base)
+            for i in (3, 2, 1):
+                j = self.rng.randrange(i + 1)
+                g[i], g[j] = g[j], g[i]
+            out.append("".join(g))
+        return " ".join(out)
 
 
 def wrap(text, width, most=None):

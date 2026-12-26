@@ -342,58 +342,65 @@ class Lessons(unittest.TestCase):
 
 
 class Game(unittest.TestCase):
-    def test_nights(self):
-        from typingtutor.game import LAMPS, Watch
+    def test_rounds(self):
+        from typingtutor.game import LIVES, Battle
         c, rng, said = fresh(), random.Random(2), []
         c.go_to(LETTERS + MARKS + DIGITS)
-        w = Watch(c.writer, said.append, rng)
-        while w.night < 6:
-            what = w.tick(.05)
-            w.lamps = max(w.lamps, 2)
-            if what == "morning":
-                w.next_night()
-            self.assertLessEqual(sum(m.kind != "moth" for m in w.moths), 1)
-            if w.moths and rng.random() < .15:
-                m = w.target or rng.choice(w.moths)
-                w.type(m.word[m.typed])
-        self.assertLessEqual({"firefly", "hawkmoth", "hush", "dark", "shoo"}, set(said))
-        w.type("\x7f")
-        self.assertEqual((said[-1], w.bonus), ("slip", 1))
-        self.assertLessEqual(w.lamps, LAMPS)
-
-    def test_one_word_at_a_time(self):
-        from typingtutor.game import Watch
-        c = fresh()
-        for keys in (FIRST, HOME_ROW, LETTERS):
-            c.go_to(keys)
-            for phrases in (False, True):
-                w = Watch(c.writer, rng=random.Random(1), phrases=phrases)
-                self.assertEqual({" " in w._phrase() for _ in range(40)}, {phrases}, keys)
+        b = Battle(c.writer, said.append, rng)
+        while b.round < 5:
+            what = b.tick(.05)
+            b.lives = max(b.lives, 2)
+            if what == "round":
+                b.bonus()
+                b.next_round()
+            self.assertLessEqual(sum(i.kind != "word" for i in b.invaders), 1)
+            if b.invaders and rng.random() < .04:
+                inv = b.target or rng.choice(b.invaders)
+                b.type(inv.word[inv.typed])
+        self.assertLessEqual({"boomlet", "ship", "quiet", "landed", "hit"}, set(said))
+        b.type("\x7f")
+        self.assertEqual(said[-1], "miss")
+        self.assertLessEqual(b.lives, LIVES)
 
     def test_scoring_and_the_end(self):
-        from typingtutor.game import Moth, Watch
+        from typingtutor.game import Battle, Invader, word_score
         c = fresh()
-        w = Watch(c.writer)
-        w.moths = [Moth("salad", .5, .1)]
-        for ch in "salad":
-            self.assertTrue(w.type(ch))
-        self.assertEqual((w.score, w.moths), (25, []))
-        w.streak = 10
-        w.moths = [Moth("fad", .5, .1)]
+        b = Battle(c.writer)
+        self.assertEqual(word_score("abc"), 60)
+        b.invaders = [Invader("dad", .5, .1, 0, .1)]
+        for ch in "dad":
+            self.assertTrue(b.type(ch))
+        self.assertEqual((b.score, b.invaders), (60, []))
+        self.assertFalse(b.type("z"))
+        self.assertEqual(b.score, 50)
+        b.invaders = [Invader("fad", .5, .1, 0, .1, "ship")]
         for ch in "fad":
-            w.type(ch)
-        self.assertEqual(w.score, 25 + 2 * 9)
+            self.assertTrue(b.type(ch))
+        self.assertEqual(b.score, 50 + 120)
+        b.invaders = [Invader("k", .5, .1, 0, .1, "boomlet")]
+        self.assertTrue(b.type("k"))
+        self.assertEqual(b.score, 50 + 120 + 50)
         what = None
         while not what:
-            what = w.tick(.1)
-        self.assertEqual((what, w.lamps), ("dark", 0))
+            what = b.tick(.1)
+        self.assertEqual((what, b.lives), ("over", 0))
 
     def test_tunes(self):
         from typingtutor.sound import LEVEL, MUSIC, RATE, TUNES, render
+        self.assertEqual(set(TUNES), {"boomlet", "ship", "landed", "hit", "miss"})
         for name, tune in TUNES.items():
             s = render(tune)
             self.assertTrue(1000 < max(s) < 2 * LEVEL, name)
             self.assertEqual(name in MUSIC, len(s) / RATE > 2, name)
+
+    def test_key_drill_alternating(self):
+        w = Writer(LETTERS, True, random.Random(3))
+        drill = w.key_drill("i", "k", 5)
+        groups = drill.split()
+        self.assertEqual(len(groups), 5)
+        self.assertEqual(groups[0], "kiki")
+        for g in groups:
+            self.assertEqual(sorted(g), ["i", "i", "k", "k"])
 
     def test_stories(self):
         from typingtutor.pages import HERE, stories

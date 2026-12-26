@@ -4,3 +4,7 @@ jog/jogged/jogging, jump, limp, loiter, lope, lumber, lurch, march, meander, moo
 sail, sashay, saunter, scamper, scoot, scramble, scurry, scuttle, shuffle, sidle, skate, ski/skied/skiing, skid/skidded/skidding, skip/skipped/skipping, slide/slid/sliding, slink/slunk/slinking, slither, slouch, sneak, snowboard, somersault, speed/sped/speeding, sprint,
 stagger, stomp, stride/strode/striding, stroll, strut/strutted/strutting, stumble, swagger, sweep/swept/sweeping, swim/swam/swimming, swing/swung/swinging, tango, tiptoe, toddle, totter, traipse, tramp, trot/trotted/trotting, trudge, tumble, twirl, vault, waddle, wade, walk,
 waltz, wander, whirl, whizz, wobble, wriggle, zigzag/zigzagged/zigzagging, zoom
+add, fade, flail, tilt, attend, tend, retreat, reel, skitter, draft, falter, teeter totter, halt, shift, cater, attract, kick, attack,
+deflect, open, press, pass, represent, depict, pitch, flaunt, hurl, pull, haul, shudder, conduct, turn, count, motion, aim, clamor, yank,
+daydream, play, display, portray, journey, design, grandstand, wait, cower, witness, seesaw, scrawl, pivot, cavort, convert, veer, slaver,
+toboggan, bunt, x-ray, expand, quiver, quarrel, quail
