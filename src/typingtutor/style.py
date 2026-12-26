@@ -96,6 +96,8 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 }
 .content-panel.beside { margin: 10px 0 10px 10px; border-radius: 14px; }
 .main-window.narrow .content-panel.beside { margin: 6px; }
+/* With no header above them, pages need room at the top; it scrolls away with the page. */
+.main-window:not(.narrow) .content-panel.beside viewport > clamp { margin-top: 24px; }
 
 .main-window .card, .main-window list.boxed-list {
   box-shadow: 0 0 0 1px color-mix(in srgb, %(accent)s 18%%, transparent);
