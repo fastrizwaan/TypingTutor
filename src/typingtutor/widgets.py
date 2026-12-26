@@ -5,6 +5,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Pango
 
+from . import style
+
 FINGERS = ["little", "ring", "middle", "index", "index", "middle", "ring", "little"]
 KEY_ROWS = [("`1234567890-=", "~!@#$%^&*()_+", 0.0),
             ("qwertyuiop[]\\", "QWERTYUIOP{}|", 1.5),
@@ -43,8 +45,7 @@ def faded(c, alpha):
 
 
 def accent():
-    m = Adw.StyleManager.get_default()
-    return m.get_accent_color_rgba()
+    return rgba(style.current["accent"])
 
 
 def error_colour():
@@ -212,7 +213,7 @@ class KeyboardChart(Gtk.Widget):
                 hit = (x > 6) == (side == 1)
             home = bool(self.home) and low == self.home and not hit
             resting = low in ("456" if self.pad else HOME)
-            back = blue if hit else faded(blue, .3) if home else faded(ink, .16 if resting else .07)
+            back = rgba(style.current["fill"]) if hit else faded(blue, .3) if home else faded(ink, .16 if resting else .07)
             fill_round(snap, px, py, pw, ph, 5, back, blue if home else None)
             colour = rgba("white") if hit else ink
             label = low.upper() if low.isalpha() and len(low) == 1 else low
@@ -225,6 +226,30 @@ class KeyboardChart(Gtk.Widget):
             lay.set_font_description(f)
             lw, lh = lay.get_pixel_size()
             draw_text(snap, lay, px + (pw - lw) / 2, py + (ph - lh) / 2, colour)
+
+
+class ThemePreview(Gtk.Widget):
+    """A small picture of the window in some theme."""
+    __gtype_name__ = "ThemePreview"
+
+    def __init__(self, theme):
+        super().__init__()
+        self.theme = theme
+
+    def do_measure(self, orientation, _for_size):
+        n = 84 if orientation == Gtk.Orientation.HORIZONTAL else 54
+        return n, n, -1, -1
+
+    def do_snapshot(self, snap):
+        t, w, h = self.theme, self.get_width(), self.get_height()
+        fill_round(snap, 0, 0, w, h, 8, rgba(t["frame"]))
+        fill_round(snap, 4, 4, w * .68, h - 8, 5, rgba(t["panel"]))
+        fill_round(snap, w * .68, 12, w * .26, 8, 3, rgba(t["panel"]))
+        fill_round(snap, 10, 12, w * .36, 5, 2, rgba(t["accent"]))
+        fill_round(snap, 10, 23, w * .52, 10, 3, rgba(t["card"]), faded(rgba(t["accent"]), .3))
+        fill_round(snap, 10, 38, w * .24, 7, 3, rgba(t["fill"]))
+        for i in range(2):
+            fill_round(snap, w * .77, 26 + 9 * i, w * .16, 3, 1, faded(rgba(t["frame_fg"]), .8))
 
 
 # Colours: first two slots of a palette checked for colour-blind separation.

@@ -200,7 +200,7 @@ class GamePage(Adw.NavigationPage):
     def __init__(self, app):
         super().__init__(title="Letter Invaders")
         self.app, self.course = app, app.course
-        view = Adw.ToolbarView()
+        view = Adw.ToolbarView(css_classes=["content-panel"], overflow=Gtk.Overflow.HIDDEN)
         header = Adw.HeaderBar()
         self.heading = Adw.WindowTitle(title="Letter Invaders")
         header.set_title_widget(self.heading)

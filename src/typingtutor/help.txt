@@ -3,7 +3,7 @@ Typing Tutor teaches you to type without looking at the keyboard. It begins with
 Sit up, rest your fingers lightly on the home row, and look at the screen. Slow and right is better than quick and wrong; speed arrives by itself.
 
 # Lessons
-A lesson is a handful of drills. Copy the text you see. A blue triangle below the line shows the next key, and a red triangle above marks a mistake. You can use Backspace to put it right, or simply carry on. Space or Enter takes you to the next line.
+A lesson is a handful of drills. Copy the text you see. A triangle below the line shows the next key, and a red triangle above marks a mistake. You can use Backspace to put it right, or simply carry on. Space or Enter takes you to the next line.
 The sentences are invented as you go, using only keys you have met. Keys you find hard turn up more often, so no two lessons are alike, and no two students get the same ones.
 A new key arrives when the last one feels settled: about nine in ten right, at half your goal speed or better.
 

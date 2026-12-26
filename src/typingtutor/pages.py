@@ -70,7 +70,7 @@ class TypingPage(Adw.NavigationPage):
         super().__init__(title=name)
         self.app, self.course = app, app.course
         self.run, self.finished, self.after_message, self.quiet_until = None, None, None, 0
-        view = Adw.ToolbarView()
+        view = Adw.ToolbarView(css_classes=["content-panel"], overflow=Gtk.Overflow.HIDDEN)
         header = Adw.HeaderBar()
         self.heading = Adw.WindowTitle(title=name)
         header.set_title_widget(self.heading)

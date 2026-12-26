@@ -131,7 +131,7 @@ class Tally:
 
 
 class Course:
-    SAVED = ("name", "started", "goal", "drills", "length", "sound", "show_keyboard", "double_space", "phrases",
+    SAVED = ("name", "started", "goal", "drills", "length", "sound", "show_keyboard", "double_space", "phrases", "theme",
              *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores")
 
     def __init__(self, path=None, rng=None):
@@ -143,6 +143,7 @@ class Course:
         self.load()
 
     def reset(self):
+        self.theme = getattr(self, "theme", "midnight")     # a matter of taste, not progress
         self.started = False
         self.goal, self.drills, self.length = 25, 8, 90
         self.sound, self.show_keyboard, self.double_space = True, False, False

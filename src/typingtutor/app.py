@@ -7,14 +7,16 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
-from . import APP_ID, NAME, VERSION
+from . import APP_ID, NAME, VERSION, style
 from .course import GROUPS, HOME_ROW, STAGES, Course, percent, students, tidy_name, wpm
 from .game import GamePage
 from .pages import HERE, KeypadPage, LessonPage, OneKeyPage, PlacementPage, TestPage, key_name, simpler, stories
 from .sound import Speaker
-from .widgets import KeyGraph, legend
+from .widgets import KeyGraph, ThemePreview, legend
+
+WEBSITE = "https://github.com/fastrizwaan/TypingTutor"
 
 
 def row(title, subtitle, action, icon="go-next-symbolic"):
@@ -43,43 +45,151 @@ def boxed_list():
     return Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE)
 
 
+def side_row(title, icon):
+    box = Gtk.Box(spacing=12)
+    box.append(Gtk.Image(icon_name=icon))
+    box.append(Gtk.Label(label=title, xalign=0))
+    r = Gtk.ListBoxRow(child=box)
+    r.update_property([Gtk.AccessibleProperty.LABEL], [title])
+    return r
+
+
 class Window(Adw.ApplicationWindow):
+    MORE = (("preferences", "Preferences", "preferences-system-symbolic"),
+            ("help", "Help", "help-browser-symbolic"),
+            ("about", "About", "help-about-symbolic"))
+
     def __init__(self, application, course):
-        super().__init__(application=application, title=NAME, default_width=940, default_height=700)
+        super().__init__(application=application, title=NAME, default_width=1000, default_height=700)
+        self.add_css_class("main-window")
         self.course = course
+        style.apply(course.theme)
         self.speaker = Speaker(lambda: self.course.sound, self.error_bell)
         self.nav = Adw.NavigationView()
         self.nav.connect("pushed", lambda _n: self.speaker.hush())
         self.toasts = Adw.ToastOverlay(child=self.nav)
         self.set_content(self.toasts)
+        drag = Gtk.GestureDrag()                   # the window can be moved by any part of it
+        drag.connect("drag-begin", self._drag_begin)
+        drag.connect("drag-update", self._drag_update)
+        self.toasts.add_controller(drag)
         self.set_size_request(360, 420)
 
         self.tabs = Adw.ViewStack()
         for name, label, icon, build in (
-                ("home", "Home", "avatar-default-symbolic", self._home),
-                ("lessons", "Lessons", "input-keyboard-symbolic", self._lessons),
+                ("home", "Welcome", "avatar-default-symbolic", self._home),
+                ("lessons", "Course", "input-keyboard-symbolic", self._lessons),
                 ("tests", "Tests", "document-edit-symbolic", self._tests),
                 ("report", "Report", "view-list-symbolic", self._report),
                 ("game", "Game", "input-gaming-symbolic", self._game)):
             self.tabs.add_titled_with_icon(build(), name, label, icon)
-        view = Adw.ToolbarView(content=self.tabs)
-        header = Adw.HeaderBar()
-        header.set_title_widget(Adw.ViewSwitcher(stack=self.tabs, policy=Adw.ViewSwitcherPolicy.WIDE))
+        for name, label, icon in self.MORE:        # only in the sidebar and the menu
+            self.tabs.add_titled_with_icon(Adw.Bin(), name, label, icon).set_visible(False)
+        self.extras = {"preferences": self._preferences, "help": self._help, "about": self._about}
+        self.tab = "home"
+        view = Adw.ToolbarView(content=self.tabs, css_classes=["content-panel", "beside"],
+                               overflow=Gtk.Overflow.HIDDEN)
+        header = Adw.HeaderBar(title_widget=Gtk.Box())
+        self.heading = Gtk.Label(css_classes=["title-1", "page-title"])
+        header.pack_start(self.heading)
         menu = Gio.Menu()
-        for label, act in (("Preferences", "app.preferences"), ("Help", "app.help"), (f"About {NAME}", "app.about")):
-            menu.append(label, act)
-        header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
-                                       tooltip_text="Main Menu"))
+        for name, label, _icon in self.MORE:
+            menu.append(label, f"app.{name}")
+        more = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
+                              tooltip_text="Main Menu", visible=False)
+        header.pack_end(more)
         view.add_top_bar(header)
         bar = Adw.ViewSwitcherBar(stack=self.tabs)
         view.add_bottom_bar(bar)
-        self.nav.add(Adw.NavigationPage(child=view, title=NAME))
-        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 860sp"))
-        narrow.add_setter(header, "title-widget", GObject.Value(Gtk.Widget, None))
-        narrow.add_setter(bar, "reveal", True)
+        split = Adw.OverlaySplitView(content=view, sidebar=self._sidebar(), sidebar_position=Gtk.PackType.END,
+                                     min_sidebar_width=190, max_sidebar_width=220, enable_show_gesture=False,
+                                     enable_hide_gesture=False)
+        self.root = Adw.NavigationPage(child=split, title=NAME)
+        self.nav.add(self.root)
+        # with little room, the sidebar gives way to a bar at the bottom and a menu
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 760sp"))
+        for widget, prop, value in ((split, "collapsed", True), (split, "show-sidebar", False),
+                                    (bar, "reveal", True), (more, "visible", True)):
+            narrow.add_setter(widget, prop, value)
+        narrow.connect("apply", lambda _b: self.add_css_class("narrow"))
+        narrow.connect("unapply", lambda _b: self.remove_css_class("narrow"))
         self.add_breakpoint(narrow)
+        self.tabs.connect("notify::visible-child-name", lambda *_a: self._tab_changed())
+        self._tab_changed()
         self.refresh()
         self.connect("close-request", self._closing)
+
+    def _sidebar(self):
+        """The tabs, then preferences and the like, down the right side."""
+        self.side = Gtk.ListBox(css_classes=["side-list"], selection_mode=Gtk.SelectionMode.BROWSE)
+        self.side.update_property([Gtk.AccessibleProperty.LABEL], ["Sections"])
+        self.side_rows = {}
+        for page in self.tabs.get_pages():
+            r = self.side_rows[page.get_name()] = side_row(page.get_title(), page.get_icon_name())
+            r.name = page.get_name()
+            self.side.append(r)
+        self.side.connect("row-selected", lambda _l, r: r and self.tabs.set_visible_child_name(r.name))
+        self.side_rows[self.MORE[0][0]].add_css_class("apart")
+        brand = Gtk.Box(spacing=10, margin_start=14, margin_end=14, margin_top=12, margin_bottom=18)
+        brand.append(Gtk.Image(icon_name=APP_ID, pixel_size=32))
+        brand.append(Gtk.Label(label=NAME, css_classes=["brand"]))
+        side = Adw.ToolbarView(css_classes=["side"], content=Gtk.ScrolledWindow(child=self.side, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        side.add_top_bar(Adw.HeaderBar(title_widget=Gtk.Box()))
+        side.add_bottom_bar(brand)
+        return side
+
+    def _tab_changed(self):
+        name = self.tabs.get_visible_child_name()
+        if self.tab == "preferences" != name:
+            self._settle()
+        self.tab = name
+        if name in self.extras:                    # made afresh, to show things as they are now
+            self.tabs.get_visible_child().set_child(self.extras[name]())
+        self.side.select_row(self.side_rows[name])
+        self.heading.set_label(self.tabs.get_page(self.tabs.get_visible_child()).get_title())
+
+    def _drag_begin(self, drag, x, y):
+        """Leave alone whatever has its own use for dragging, and menus, which are separate surfaces."""
+        w = self.toasts.pick(x, y, Gtk.PickFlags.DEFAULT)
+        event = drag.get_last_event(drag.get_current_sequence())
+        busy = event and event.get_surface() != self.get_surface()
+        while w and not busy:
+            busy = isinstance(w, (Gtk.Text, Gtk.Button, Gtk.Switch, Gtk.Range, Gtk.Scrollbar))
+            w = w.get_parent()
+        if busy:
+            drag.set_state(Gtk.EventSequenceState.DENIED)
+
+    def _drag_update(self, drag, dx, dy):
+        _ok, x, y = drag.get_start_point()
+        if not self.toasts.drag_check_threshold(int(x), int(y), int(x + dx), int(y + dy)):
+            return
+        drag.set_state(Gtk.EventSequenceState.CLAIMED)     # so that letting go does not press a row
+        at = self.toasts.translate_coordinates(self, x, y)
+        left, top = self.get_surface_transform()
+        self.get_surface().begin_move(drag.get_device(), drag.get_current_button(),
+                                      at[0] + left, at[1] + top, drag.get_current_event_time())
+        drag.reset()
+
+    def _settle(self):
+        """Put changed preferences to use and keep them."""
+        self.course.prepare()
+        self.course.save()
+
+    def show_extra(self, name):
+        """Preferences, help or about: a tab, or a dialog on top of a lesson so as not to end it."""
+        if self.nav.get_visible_page() is self.root:
+            self.tabs.set_visible_child_name(name)
+            return
+        if self.get_visible_dialog():
+            return
+        dialog = Adw.Dialog(title=self.tabs.get_page(self.tabs.get_child_by_name(name)).get_title(),
+                            content_width=620, content_height=600)
+        view = Adw.ToolbarView(content=self.extras[name]())
+        view.add_top_bar(Adw.HeaderBar())
+        dialog.set_child(view)
+        if name == "preferences":
+            dialog.connect("closed", lambda _d: self._settle())
+        dialog.present(self)
 
     def _closing(self, _w):
         self.speaker.close()
@@ -135,7 +245,7 @@ class Window(Adw.ApplicationWindow):
             self._named(name)                  # the very first student
         elif name:
             c = Course()
-            c.name = name
+            c.name, c.theme = name, self.course.theme
             c.save()
             self.switch_to(c.path)
 
@@ -253,6 +363,7 @@ class Window(Adw.ApplicationWindow):
 
     def refresh(self):
         c, known = self.course, self.course.known()
+        style.apply(c.theme)
         self.avatar.set_text(c.name)
         self.name_label.set_text(c.name or "Hello")
         self.go.set_label("Next Lesson" if c.started else "Begin")
@@ -364,9 +475,31 @@ class Window(Adw.ApplicationWindow):
         dialog.set_child(view)
         dialog.present(self)
 
-    def preferences(self):
+    def _themes(self):
+        """A row of small pictures to choose a theme from."""
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=len(style.THEMES),
+                           min_children_per_line=2, homogeneous=True, column_spacing=6, row_spacing=6)
+        first = None
+        for name, theme in style.THEMES.items():
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            box.append(ThemePreview(theme))
+            box.append(Gtk.Label(label=theme["name"], css_classes=["caption"]))
+            b = Gtk.ToggleButton(child=box, group=first, active=theme is style.current,
+                                 css_classes=["flat", "theme"], halign=Gtk.Align.CENTER)
+            b.update_property([Gtk.AccessibleProperty.LABEL], [theme["name"]])
+            first = first or b
+
+            def chosen(b, name=name):
+                if b.get_active():
+                    self.course.theme = name
+                    self.refresh()
+            b.connect("toggled", chosen)
+            flow.append(b)
+        return flow
+
+    def _preferences(self):
         c = self.course
-        dialog, page = Adw.PreferencesDialog(), Adw.PreferencesPage()
+        page = Adw.PreferencesPage()
         entry = Adw.EntryRow(title="Name", text=c.name, show_apply_button=True)
 
         def rename(_e):
@@ -376,8 +509,8 @@ class Window(Adw.ApplicationWindow):
                 c.save()
                 self.refresh()
             else:
-                dialog.add_toast(Adw.Toast(title="Somebody here already goes by that name" if name is None
-                                           else "A name needs at least one letter"))
+                self.toasts.add_toast(Adw.Toast(title="Somebody here already goes by that name" if name is None
+                                                else "A name needs at least one letter"))
             if entry.get_text() != c.name:
                 GLib.idle_add(lambda: entry.set_text(c.name))
         entry.connect("apply", rename)
@@ -396,6 +529,7 @@ class Window(Adw.ApplicationWindow):
                                                        None if c.sound else self.speaker.stop()))
             return r
         group(page, entry, title="Student")
+        group(page, self._themes(), title="Theme")
         group(page,
               spin("Speed goal", "Words per minute", "goal", 10, 150, 5),
               spin("Drills in a lesson", "", "drills", 1, 40, 1),
@@ -437,20 +571,19 @@ class Window(Adw.ApplicationWindow):
                     c.reset()
                     c.save()
                     self.refresh()
-                    dialog.close()
+                    dialog = self.get_visible_dialog()
+                    if self.nav.get_visible_page() is self.root:
+                        self._tab_changed()        # show the preferences as they are now
+                    elif dialog:
+                        dialog.close()
             ask.connect("response", done)
-            ask.present(dialog)
+            ask.present(self)
         reset.connect("activated", erase)
         group(page, combo, reset, title="Course", description="Keys are added as you are ready for them, "
               "but you can go anywhere you like.")
-        dialog.add(page)
-        dialog.connect("closed", lambda _d: (c.prepare(), c.save()))
-        dialog.present(self)
+        return page
 
-    def show_help(self):
-        dialog = Adw.Dialog(title="Help", content_width=620, content_height=600)
-        view = Adw.ToolbarView()
-        view.add_top_bar(Adw.HeaderBar())
+    def _help(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=6, margin_bottom=24,
                       margin_start=18, margin_end=18)
         for line in (HERE / "help.txt").read_text("utf-8").splitlines():
@@ -458,9 +591,26 @@ class Window(Adw.ApplicationWindow):
                 box.append(Gtk.Label(label=line[2:], xalign=0, css_classes=["title-3"], margin_top=12))
             elif line:
                 box.append(Gtk.Label(label=line, wrap=True, xalign=0))
-        view.set_content(Gtk.ScrolledWindow(child=box, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True))
-        dialog.set_child(view)
-        dialog.present(self)
+        return Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=640),
+                                  hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+
+    def _about(self):
+        page = Adw.PreferencesPage()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.append(Gtk.Image(icon_name=APP_ID, pixel_size=112))
+        for text, look in ((NAME, "title-1"), (f"Version {VERSION}", "dim-label"),
+                           ("A typing tutor that makes up its sentences as it goes, from the keys you know.", "body")):
+            box.append(Gtk.Label(label=text, css_classes=[look], wrap=True, justify=Gtk.Justification.CENTER))
+        group(page, box)
+
+        def link(title, subtitle, uri):
+            return row(title, subtitle, lambda: Gtk.UriLauncher(uri=uri).launch(self, None, None),
+                       "adw-external-link-symbolic")
+        group(page, link("Website", "Source code and instructions", WEBSITE),
+              link("Report a problem", "Or suggest something", f"{WEBSITE}/issues"),
+              link("Licence", "GNU General Public License, version 3 or later",
+                   "https://www.gnu.org/licenses/gpl-3.0.html"))
+        return page
 
 
 class App(Adw.Application):
@@ -474,9 +624,9 @@ class App(Adw.Application):
         if icons.is_dir():
             Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(icons))
         Gtk.Window.set_default_icon_name(APP_ID)
-        for name, fn, keys in (("preferences", lambda: self.window.preferences(), ["<Ctrl>comma"]),
-                               ("help", lambda: self.window.show_help(), ["F1"]),
-                               ("about", self.about, []),
+        for name, fn, keys in (("preferences", lambda: self.window.show_extra("preferences"), ["<Ctrl>comma"]),
+                               ("help", lambda: self.window.show_extra("help"), ["F1"]),
+                               ("about", lambda: self.window.show_extra("about"), []),
                                ("quit", lambda: self.window.close(), ["<Ctrl>q"])):
             a = Gio.SimpleAction(name=name)
             a.connect("activate", lambda _a, _p, f=fn: f())
@@ -492,11 +642,6 @@ class App(Adw.Application):
         self.window.present()
         self.window.go.grab_focus()
         self.window.greet()
-
-    def about(self):
-        Adw.AboutDialog(application_name=NAME, application_icon=APP_ID, version=VERSION,
-                        comments="A typing tutor that makes up its sentences as it goes, from the keys you know.",
-                        license_type=Gtk.License.GPL_3_0).present(self.window)
 
 
 def main():
