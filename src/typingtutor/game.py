@@ -14,7 +14,7 @@ from gi.repository import Adw, Gdk, Graphene, Gtk, Pango
 
 from .course import LETTERS
 from .pages import char_of
-from .widgets import accent, draw_text, error_colour, faded
+from .widgets import accent, draw_text, error_colour, faded, rgba
 
 LIVES = 5
 
@@ -151,6 +151,9 @@ class Sky(Gtk.Widget):
     def do_snapshot(self, snap):
         w, h, ink = self.get_width(), self.get_height(), self.get_color()
         ground = h - 14
+        red, blue = error_colour(), accent()
+        if self.get_root().has_css_class("deep") and ink.red > .9:      # white words on a strong colour
+            red, blue = rgba("#ffd0c8"), rgba("#ffe27a")
         snap.append_color(faded(ink, .3), Graphene.Rect().init(0, ground, w, 2))
         if not self.battle:
             return
@@ -164,11 +167,11 @@ class Sky(Gtk.Widget):
                 x, y = -tw + i.x * (w + tw), 10
             else:
                 x, y = 8 + i.x * max(0, w - tw - 16), i.y * (ground - th)
-            colour = {"word": ink, "boomlet": error_colour(), "ship": accent()}[i.kind]
+            colour = {"word": ink, "boomlet": red, "ship": blue}[i.kind]
             if i is self.battle.target:
-                snap.append_color(faded(accent(), .22), Graphene.Rect().init(x - 5, y - 2, tw + 10, th + 4))
+                snap.append_color(faded(blue, .22), Graphene.Rect().init(x - 5, y - 2, tw + 10, th + 4))
             if i.kind == "ship":
-                snap.append_color(faded(accent(), .6), Graphene.Rect().init(x, y + th + 2, tw, 2))
+                snap.append_color(faded(blue, .6), Graphene.Rect().init(x, y + th + 2, tw, 2))
             draw_text(snap, lay, x, y, faded(colour, .3) if i.typed else colour)
             if i.typed:
                 rest = i.word[i.typed:]

@@ -29,7 +29,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - Scoring builds with each letter (10, 20, 30, … points), Boomlets earn 50 points, Word Ships count double, and every typo costs 10 points.
 
 **Preferences**
-- A choice of twelve themes, dark and light, including GNOME's own colours, and of two layouts: a page set into the window, or one that reaches its edges. The sidebar can be on either side.
+- A choice of twelve themes, dark and light, including GNOME's own colours, and of two layouts: a page set into the window, or one that reaches its edges. The sidebar can be on either side, and lessons can take its colour.
 - Your speed goal, and the number and length of drills.
 - Harder keys, off until you want them: brackets, double quotes, money signs and programming symbols.
 - Sound, two spaces after a sentence, and whether the keyboard is always shown.

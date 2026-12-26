@@ -94,6 +94,24 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
   color: %(fg)s;
   background-color: %(panel)s;
 }
+/* They can take the sidebar's colour instead; then what lies on it takes the page's. */
+.main-window.deep .content-panel:not(.beside) {
+  --accent-color: %(frame_fg)s;
+  --headerbar-fg-color: %(frame_fg)s;
+  color: %(frame_fg)s;
+  background: none;
+}
+.main-window.deep .content-panel:not(.beside) button.pill.suggested-action {
+  color: %(deep_text)s;
+  background: %(deep_button)s;
+}
+.main-window.deep .content-panel:not(.beside) .dim-label { opacity: .85; }
+.main-window.deep .key-chart {
+  padding: 12px;
+  border-radius: 12px;
+  color: %(fg)s;
+  background-color: %(card)s;
+}
 .content-panel.beside { margin: 10px 0 10px 10px; border-radius: 14px; }
 .main-window.narrow .content-panel.beside { margin: 6px; }
 .main-window.left:not(.narrow):not(.flush) .content-panel.beside { margin: 10px 10px 10px 0; }
@@ -188,4 +206,7 @@ def apply(name):
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     Adw.StyleManager.get_default().set_color_scheme(
         Adw.ColorScheme.FORCE_DARK if theme["dark"] else Adw.ColorScheme.FORCE_LIGHT)
-    _provider.load_from_string(CSS % theme)
+    # on a strong colour the usual button would not stand out, so there it is pale
+    strong = theme["frame_fg"] == "#ffffff"
+    _provider.load_from_string(CSS % dict(theme, deep_button=theme["panel" if strong else "fill"],
+                                          deep_text=theme["accent"] if strong else "#ffffff"))

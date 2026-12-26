@@ -166,7 +166,8 @@ class Window(Adw.ApplicationWindow):
     def _arrange(self):
         """Lay the window out as the student likes it."""
         c = self.course
-        for name, on in (("flush", c.flush), ("left", c.sidebar_left)):
+        for name, on in (("flush", c.flush), ("left", c.sidebar_left),
+                         ("deep", c.deep and not style.current["dark"])):   # dark pages are the darker part already
             (self.add_css_class if on else self.remove_css_class)(name)
         self.split.set_sidebar_position(Gtk.PackType.START if c.sidebar_left else Gtk.PackType.END)
         # beside the sidebar the header is empty, unless the desktop has window buttons on the page's side
@@ -264,7 +265,7 @@ class Window(Adw.ApplicationWindow):
         elif name:
             c = Course()
             c.name, c.theme = name, self.course.theme
-            c.flush, c.sidebar_left = self.course.flush, self.course.sidebar_left
+            c.flush, c.sidebar_left, c.deep = self.course.flush, self.course.sidebar_left, self.course.deep
             c.save()
             self.switch_to(c.path)
 
@@ -446,7 +447,7 @@ class Window(Adw.ApplicationWindow):
         if not self.course.started:
             return "Start with four keys, or find your place"
         what, keys = self.course.next_step()
-        *others, last = map(key_name, keys or " ")
+        *others, last = [key_name(k) if k.isalnum() else f"‘{k}’" for k in keys or " "]
         listed = f"{', '.join(others)} and {last}" if others else last
         return {"new": f"Next: a new key, {listed}", "shift": "Next: capital letters",
                 "practise": f"Next: practise {listed}",
@@ -622,7 +623,9 @@ class Window(Adw.ApplicationWindow):
         group(looks, self._themes(), title="Theme")
         group(looks, switch("Page to the edges", "With a line beside the sidebar, instead of a rounded page in a frame",
                            "flush"),
-              switch("Sidebar on the left", "", "sidebar_left"), title="Layout")
+              switch("Sidebar on the left", "", "sidebar_left"),
+              switch("Sidebar colour in lessons", "A darker background for lessons, tests and the game, in light themes",
+                     "deep"), title="Layout")
         group(page,
               spin("Speed goal", "Words per minute", "goal", 10, 150, 5),
               spin("Drills in a lesson", "", "drills", 1, 40, 1),

@@ -132,7 +132,7 @@ class Tally:
 
 class Course:
     SAVED = ("name", "started", "goal", "drills", "length", "sound", "show_keyboard", "double_space", "phrases", "theme",
-             "flush", "sidebar_left", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores")
+             "flush", "sidebar_left", "deep", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores")
 
     def __init__(self, path=None, rng=None):
         self.path = Path(path) if path else new_student_path()
@@ -146,6 +146,7 @@ class Course:
         self.theme = getattr(self, "theme", "midnight")     # a matter of taste, not progress
         self.flush = getattr(self, "flush", False)          # the page reaches the window's edges
         self.sidebar_left = getattr(self, "sidebar_left", False)
+        self.deep = getattr(self, "deep", False)            # lessons on the sidebar's colour
         self.started = False
         self.goal, self.drills, self.length = 25, 8, 90
         self.sound, self.show_keyboard, self.double_space = True, False, False

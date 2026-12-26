@@ -161,7 +161,7 @@ class KeyboardChart(Gtk.Widget):
     __gtype_name__ = "KeyboardChart"
 
     def __init__(self, pad=False):
-        super().__init__(halign=Gtk.Align.CENTER)
+        super().__init__(halign=Gtk.Align.CENTER, css_classes=["key-chart"])
         self.pad, self.target, self.home = pad, "", ""
         self.update_property([Gtk.AccessibleProperty.LABEL], ["Fingering chart"])
 
@@ -173,8 +173,8 @@ class KeyboardChart(Gtk.Widget):
         if self.pad:
             n = 150 if orientation == Gtk.Orientation.HORIZONTAL else 164
         else:
-            n = 560 if orientation == Gtk.Orientation.HORIZONTAL else 204
-        return (280 if n == 560 else n), n, -1, -1
+            n = 580 if orientation == Gtk.Orientation.HORIZONTAL else 204
+        return (280 if n == 580 else n), n, -1, -1
 
     def _keys(self):
         if self.pad:
@@ -194,7 +194,7 @@ class KeyboardChart(Gtk.Widget):
         yield " ", "", 4.3, 4, 5.4
 
     def do_snapshot(self, snap):
-        cols, rows = (4, 4) if self.pad else (14, 5)
+        cols, rows = (4, 4) if self.pad else (14.5, 5)
         u = min(self.get_width() / cols, self.get_height() / rows)
         x0 = (self.get_width() - u * cols) / 2
         ink, blue = self.get_color(), accent()
