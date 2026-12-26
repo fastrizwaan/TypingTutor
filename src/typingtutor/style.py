@@ -96,13 +96,18 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 }
 .content-panel.beside { margin: 10px 0 10px 10px; border-radius: 14px; }
 .main-window.narrow .content-panel.beside { margin: 6px; }
+.main-window.left:not(.narrow):not(.flush) .content-panel.beside { margin: 10px 10px 10px 0; }
 /* Or, if the student likes it better, the page reaches the edges and a line parts it from the sidebar. */
 .main-window.flush .content-panel.beside { margin: 0; border-radius: 0; }
 .main-window.flush:not(.narrow) .content-panel.beside {
   border-right: 1px solid color-mix(in srgb, %(frame_fg)s 25%%, %(frame)s);
 }
-/* With no header above them, pages need room at the top; it scrolls away with the page. */
-.main-window:not(.narrow) .content-panel.beside viewport > clamp { margin-top: 24px; }
+.main-window.flush.left:not(.narrow) .content-panel.beside {
+  border-right: none;
+  border-left: 1px solid color-mix(in srgb, %(frame_fg)s 25%%, %(frame)s);
+}
+/* With no header above them (bare), pages need room at the top; it scrolls away with the page. */
+.main-window.bare .content-panel.beside viewport > clamp { margin-top: 24px; }
 
 .main-window .card, .main-window list.boxed-list {
   box-shadow: 0 0 0 1px color-mix(in srgb, %(accent)s 18%%, transparent);
@@ -125,6 +130,11 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 .side-list > row.apart { margin-top: 26px; }
 .side-list > row:hover { background-color: color-mix(in srgb, %(frame_fg)s 12%%, transparent); }
 .side-list > row:selected { background-color: %(panel)s; color: %(accent)s; font-weight: bold; }
+.main-window.left:not(.flush) .side-list > row {
+  margin-left: 12px;
+  margin-right: 0;
+  border-radius: 12px 0 0 12px;
+}
 .main-window.flush .side-list > row { margin: 2px 10px; border-radius: 10px; }
 .main-window.flush .side-list > row.apart { margin-top: 26px; }
 .page-title { margin: 10px 14px 4px; }

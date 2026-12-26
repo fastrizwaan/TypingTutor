@@ -121,24 +121,22 @@ class Window(Adw.ApplicationWindow):
                               tooltip_text="Main Menu", visible=False)
         header.pack_end(more)
         view.add_top_bar(header)
-        # beside the sidebar the header would be empty, unless the desktop has window buttons on the left
-        left = (self.get_settings().get_property("gtk-decoration-layout") or "").split(":")[0]
-        view.set_reveal_top_bars(any(b in left for b in ("close", "minimize", "maximize")))
         bar = Adw.ViewSwitcherBar(stack=self.tabs)
         view.add_bottom_bar(bar)
         split = Adw.OverlaySplitView(content=view, sidebar=self._sidebar(), sidebar_position=Gtk.PackType.END,
                                      min_sidebar_width=190, max_sidebar_width=220, enable_show_gesture=False,
                                      enable_hide_gesture=False)
+        self.view, self.split = view, split
         self.root = Adw.NavigationPage(child=split, title=NAME)
         self.nav.add(self.root)
         # with little room, the sidebar gives way to a bar at the bottom and a menu
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 760sp"))
         for widget, prop, value in ((split, "collapsed", True), (split, "show-sidebar", False),
-                                    (bar, "reveal", True), (more, "visible", True), (view, "reveal-top-bars", True),
+                                    (bar, "reveal", True), (more, "visible", True),
                                     (self.heading, "visible", True)):
             narrow.add_setter(widget, prop, value)
-        narrow.connect("apply", lambda _b: self.add_css_class("narrow"))
-        narrow.connect("unapply", lambda _b: self.remove_css_class("narrow"))
+        narrow.connect("apply", lambda _b: (self.add_css_class("narrow"), self._arrange()))
+        narrow.connect("unapply", lambda _b: (self.remove_css_class("narrow"), self._arrange()))
         self.add_breakpoint(narrow)
         self.tabs.connect("notify::visible-child-name", lambda *_a: self._tab_changed())
         self._tab_changed()
@@ -163,6 +161,19 @@ class Window(Adw.ApplicationWindow):
         side.add_top_bar(Adw.HeaderBar(title_widget=Gtk.Box()))
         side.add_bottom_bar(brand)
         return side
+
+    def _arrange(self):
+        """Lay the window out as the student likes it."""
+        c = self.course
+        for name, on in (("flush", c.flush), ("left", c.sidebar_left)):
+            (self.add_css_class if on else self.remove_css_class)(name)
+        self.split.set_sidebar_position(Gtk.PackType.START if c.sidebar_left else Gtk.PackType.END)
+        # beside the sidebar the header is empty, unless the desktop has window buttons on the page's side
+        start, _colon, end = (self.get_settings().get_property("gtk-decoration-layout") or "").partition(":")
+        header = self.has_css_class("narrow") or any(b in (end if c.sidebar_left else start)
+                                                     for b in ("close", "minimize", "maximize"))
+        self.view.set_reveal_top_bars(header)
+        (self.remove_css_class if header else self.add_css_class)("bare")
 
     def _tab_changed(self):
         name = self.tabs.get_visible_child_name()
@@ -249,7 +260,8 @@ class Window(Adw.ApplicationWindow):
             self._named(name)                  # the very first student
         elif name:
             c = Course()
-            c.name, c.theme, c.flush = name, self.course.theme, self.course.flush
+            c.name, c.theme = name, self.course.theme
+            c.flush, c.sidebar_left = self.course.flush, self.course.sidebar_left
             c.save()
             self.switch_to(c.path)
 
@@ -368,7 +380,7 @@ class Window(Adw.ApplicationWindow):
     def refresh(self):
         c, known = self.course, self.course.known()
         style.apply(c.theme)
-        (self.add_css_class if c.flush else self.remove_css_class)("flush")
+        self._arrange()
         self.avatar.set_text(c.name)
         self.name_label.set_text(c.name or "Hello")
         self.go.set_label("Next Lesson" if c.started else "Begin")
@@ -536,7 +548,8 @@ class Window(Adw.ApplicationWindow):
         group(page, entry, title="Student")
         group(page, self._themes(), title="Theme")
         group(page, switch("Page to the edges", "With a line beside the sidebar, instead of a rounded page in a frame",
-                           "flush"), title="Layout")
+                           "flush"),
+              switch("Sidebar on the left", "", "sidebar_left"), title="Layout")
         group(page,
               spin("Speed goal", "Words per minute", "goal", 10, 150, 5),
               spin("Drills in a lesson", "", "drills", 1, 40, 1),
