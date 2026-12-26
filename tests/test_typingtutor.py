@@ -302,6 +302,30 @@ class Lessons(unittest.TestCase):
         self.assertEqual(d.key("j").presses, c.key("j").presses)
         self.assertEqual(d.session.rows, {})
 
+    def test_what_comes_next(self):
+        c = fresh()
+        self.assertEqual([c.state(k) for k in "aj%"], ["practising", "to come", ""])
+        self.assertEqual(c.next_step()[0], "practise")
+        for n in range(200):                       # it always foretells what advance() does
+            what, keys = c.next_step()
+            new = c.advance()
+            self.assertEqual(new, {"new": keys, "shift": "shift"}.get(what, ""))
+            if new and new != "shift":
+                c.taught()
+            if what == "done":
+                break
+            for k in c.known():
+                for _ in range(12):
+                    c.record(k, True, 300)
+        self.assertEqual((what, set(map(c.state, c.wanted()))), ("done", {"settled"}))
+
+    def test_stages(self):
+        c = fresh()
+        self.assertEqual(c.stages()[:2], [("The first four keys", 4, 4), ("Home row", 4, 8)])
+        self.assertEqual(c.stages()[-1][2], len(c.wanted()))
+        c.numbers = False                          # then the last stage would add nothing
+        self.assertEqual(len(c.stages()), 4)
+
     def test_damaged_files_are_kept(self):
         for text in ("{oops", "[]", '{"name": "x"}'):
             c = fresh()

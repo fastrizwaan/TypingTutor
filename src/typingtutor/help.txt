@@ -6,6 +6,7 @@ Sit up, rest your fingers lightly on the home row, and look at the screen. Slow 
 A lesson is a handful of drills. Copy the text you see. A triangle below the line shows the next key, and a red triangle above marks a mistake. You can use Backspace to put it right, or simply carry on. Space or Enter takes you to the next line.
 The sentences are invented as you go, using only keys you have met. Keys you find hard turn up more often, so no two lessons are alike, and no two students get the same ones.
 A new key arrives when the last one feels settled: about nine in ten right, at half your goal speed or better.
+The keyboard on the Course page shows how each key is going. Filled keys are settled, outlined ones need practice, and plain ones are still to come. Choose any key to practise it.
 
 The lessons teach letters, numbers and simple punctuation. When you want a challenge, look under Keys to practise in Preferences: double quotes, brackets, money signs and programming symbols can each be switched on.
 

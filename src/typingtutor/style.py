@@ -109,6 +109,9 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 /* With no header above them (bare), pages need room at the top; it scrolls away with the page. */
 .main-window.bare .content-panel.beside viewport > clamp { margin-top: 24px; }
 
+.main-window.bare .content-panel.beside .pages { margin-top: 24px; }
+.main-window.bare .content-panel.beside .paged viewport > clamp { margin-top: 0; }
+
 .main-window .card, .main-window list.boxed-list {
   box-shadow: 0 0 0 1px color-mix(in srgb, %(accent)s 18%%, transparent);
 }
@@ -139,6 +142,25 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 .main-window.flush .side-list > row.apart { margin-top: 26px; }
 .page-title { margin: 10px 14px 4px; }
 .brand { font-weight: bold; }
+
+/* The keyboard map: filled, outlined or plain, so that it does not rest on colour alone. */
+.mapkey { border-radius: 6px; border: 1px solid transparent; background: none; box-shadow: none; }
+button.mapkey {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  margin: 1.5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: %(fg)s;
+}
+.mapkey.swatch { min-width: 14px; min-height: 14px; border-radius: 4px; }
+.mapkey.settled, button.mapkey.settled { background-color: %(fill)s; color: #ffffff; }
+.mapkey.practising { background-color: color-mix(in srgb, %(accent)s 20%%, %(panel)s); border-color: %(accent)s; }
+.mapkey.to-come { background-color: color-mix(in srgb, %(fg)s 11%%, %(panel)s); }
+button.mapkey.off { opacity: .6; border-color: color-mix(in srgb, %(fg)s 25%%, transparent); }
+button.mapkey:hover:not(.off) { filter: brightness(1.12); }
+.main-window.narrow button.mapkey { min-height: 32px; margin: 1px; font-size: 10px; border-radius: 4px; }
 
 button.theme { padding: 8px; }
 button.theme:checked { box-shadow: inset 0 0 0 2px %(accent)s; }

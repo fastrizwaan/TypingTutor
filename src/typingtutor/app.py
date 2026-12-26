@@ -14,7 +14,7 @@ from .course import GROUPS, HOME_ROW, STAGES, Course, percent, students, tidy_na
 from .game import GamePage
 from .pages import HERE, KeypadPage, LessonPage, OneKeyPage, PlacementPage, TestPage, key_name, simpler, stories
 from .sound import Speaker
-from .widgets import KeyGraph, ThemePreview, legend
+from .widgets import KeyGraph, KeyMap, MapLegend, TestGraph, ThemePreview, legend
 
 WEBSITE = "https://github.com/fastrizwaan/TypingTutor"
 
@@ -85,6 +85,7 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=application, title=NAME, default_width=1000, default_height=700)
         self.add_css_class("main-window")
         self.course = course
+        self.previews = []
         style.apply(course.theme)
         self.speaker = Speaker(lambda: self.course.sound, self.error_bell)
         self.nav = Adw.NavigationView()
@@ -133,7 +134,7 @@ class Window(Adw.ApplicationWindow):
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 760sp"))
         for widget, prop, value in ((split, "collapsed", True), (split, "show-sidebar", False),
                                     (bar, "reveal", True), (more, "visible", True),
-                                    (self.heading, "visible", True)):
+                                    (self.heading, "visible", True), (self.top, "orientation", Gtk.Orientation.VERTICAL)):
             narrow.add_setter(widget, prop, value)
         narrow.connect("apply", lambda _b: (self.add_css_class("narrow"), self._arrange()))
         narrow.connect("unapply", lambda _b: (self.remove_css_class("narrow"), self._arrange()))
@@ -174,6 +175,8 @@ class Window(Adw.ApplicationWindow):
                                                      for b in ("close", "minimize", "maximize"))
         self.view.set_reveal_top_bars(header)
         (self.remove_css_class if header else self.add_css_class)("bare")
+        for p in self.previews:
+            p.set_layout(c.flush, c.sidebar_left)
 
     def _tab_changed(self):
         name = self.tabs.get_visible_child_name()
@@ -314,15 +317,24 @@ class Window(Adw.ApplicationWindow):
         self.avatar = Adw.Avatar(size=64, show_initials=True)
         self.name_label = Gtk.Label(css_classes=["title-1"], xalign=0, hexpand=True, wrap=True,
                                     wrap_mode=Pango.WrapMode.WORD_CHAR)
+        self.next_label = Gtk.Label(css_classes=["dim-label"], xalign=0, wrap=True)
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
+        names.append(self.name_label)
+        names.append(self.next_label)
         self.go = Gtk.Button(valign=Gtk.Align.CENTER, css_classes=["pill", "suggested-action"])
         self.go.connect("clicked", lambda _b: self.open_lesson() if self.course.started else self.welcome())
-        box = Gtk.Box(spacing=18)
-        for child in (self.avatar, self.name_label, self.go):
-            box.append(child)
-        group(page, box)
-        self.level_row = Adw.ActionRow(title="Keys you know")
+        who = Gtk.Box(spacing=18)
+        who.append(self.avatar)
+        who.append(names)
+        self.top = Gtk.Box(spacing=18)             # with little room, the button goes below the name
+        self.top.append(who)
+        self.top.append(self.go)
+        group(page, self.top)
+        self.level_row = Adw.ActionRow(title="Keys you know", activatable=True, tooltip_text="See them on the keyboard")
+        self.level_row.connect("activated", lambda _r: self.tabs.set_visible_child_name("lessons"))
         self.level_bar = Gtk.LevelBar(valign=Gtk.Align.CENTER, width_request=160)
         self.level_row.add_suffix(self.level_bar)
+        self.level_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.home_rows = {n: value_row(n) for n in ("Speed", "Accuracy", "Latest test", "Best Letter Invaders")}
         group(page, self.level_row, *(r for r, _l in self.home_rows.values()), title="How it is going")
         self.student_list = boxed_list()
@@ -331,11 +343,18 @@ class Window(Adw.ApplicationWindow):
 
     def _lessons(self):
         page = Adw.PreferencesPage()
-        group(page,
-              row("Lesson", "Freshly invented sentences, using the keys you know", self.open_lesson),
+        self.lesson_row = row("Lesson", "", self.open_lesson)
+        group(page, self.lesson_row,
               row("One key", "A little extra help with a key you choose", self.choose_key),
               row("Number pad", "Figures with your right hand", lambda: self.nav.push(KeypadPage(self))),
               title="Lessons")
+        self.key_map, self.map_legend = KeyMap(self.open_key), MapLegend()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.append(self.key_map)
+        box.append(self.map_legend)
+        group(page, box, title="Your keys", description="Choose a key to practise it")
+        self.stage_list = boxed_list()
+        group(page, self.stage_list, title="The course")
         return page
 
     def _tests(self):
@@ -365,6 +384,10 @@ class Window(Adw.ApplicationWindow):
             box.append(Gtk.ScrolledWindow(child=graph, vscrollbar_policy=Gtk.PolicyType.NEVER, margin_bottom=6))
             group(page, box, title=f"{name} of each key")
             self.graphs.append(graph)
+        self.test_graph = TestGraph()
+        box = Gtk.Box(css_classes=["card"])
+        box.append(self.test_graph)
+        self.trend = group(page, box, title="Speed in tests", description="Number pad tests are left out")
         self.test_list = boxed_list()
         group(page, self.test_list, title="Tests")
         return page
@@ -384,6 +407,12 @@ class Window(Adw.ApplicationWindow):
         self.avatar.set_text(c.name)
         self.name_label.set_text(c.name or "Hello")
         self.go.set_label("Next Lesson" if c.started else "Begin")
+        self.next_label.set_text(self._next_words())
+        self.lesson_row.set_subtitle(GLib.markup_escape_text(
+            self._next_words() if c.started else "Freshly invented sentences, using the keys you know"))
+        self.key_map.show_course(c, key_name, lambda k: f"{wpm(1, c.key(k).ms)} WPM" if c.key(k).presses else "")
+        self.map_legend.show_course(c)
+        self._show_stages()
         self.level_row.set_subtitle(f"{len(known)} of {len(c.wanted())}, most recently {GLib.markup_escape_text(key_name(known[-1]))}")
         self.whole_row.set_visible(c.programming)
         self.level_bar.set_max_value(len(c.wanted()))
@@ -403,6 +432,7 @@ class Window(Adw.ApplicationWindow):
                  f"Round {best.get('round', best.get('night', 1))}, {best['date']}" if best else "")):
             r, label = self.home_rows[name]
             label.set_text(value)
+            r.set_visible(value != "–")            # a new student has nothing to see here
             r.set_subtitle(GLib.markup_escape_text(note))
         for name, value in (("Speed", speed), ("Accuracy", right),
                             ("Keys at your goal", f"{c.at_goal()} of {len(known)}")):
@@ -410,6 +440,29 @@ class Window(Adw.ApplicationWindow):
         self._show_students()
         self._show_tests()
         self._show_scores()
+
+    def _next_words(self):
+        """What the next lesson is for."""
+        if not self.course.started:
+            return "Start with four keys, or find your place"
+        what, keys = self.course.next_step()
+        *others, last = map(key_name, keys or " ")
+        listed = f"{', '.join(others)} and {last}" if others else last
+        return {"new": f"Next: a new key, {listed}", "shift": "Next: capital letters",
+                "practise": f"Next: practise {listed}",
+                "done": "Every key is settled. How about a test?"}[what]
+
+    def _show_stages(self):
+        self.stage_list.remove_all()
+        here = True                                # the first unfinished stage is where the student is
+        for name, met, total in self.course.stages():
+            r = Adw.ActionRow(title=name, subtitle=f"{met} of {total} keys")
+            if met == total:
+                r.add_suffix(Gtk.Image(icon_name="object-select-symbolic", tooltip_text="Done"))
+            elif here:
+                r.add_suffix(Gtk.Label(label="You are here", css_classes=["accent", "caption-heading"]))
+                here = False
+            self.stage_list.append(r)
 
     def _show_students(self):
         self.student_list.remove_all()
@@ -435,6 +488,9 @@ class Window(Adw.ApplicationWindow):
 
     def _show_tests(self):
         self.test_list.remove_all()
+        speeds = [t for t in self.course.tests if t["kind"] != "Keypad"][-30:]
+        self.trend.set_visible(len(speeds) > 1)
+        self.test_graph.set_tests(speeds, self.course.goal)
         for t in reversed(self.course.tests[-30:]):
             parts = [f"{name} {t[k]}" for k, name in
                      (("letter", "letters"), ("number", "figures"), ("symbol", "symbols")) if t[k]]
@@ -458,6 +514,9 @@ class Window(Adw.ApplicationWindow):
     # -- doing things ---------------------------------------------------------
     def open_lesson(self):
         self.nav.push(LessonPage(self))
+
+    def open_key(self, key):
+        self.nav.push(OneKeyPage(self, key))
 
     def open_test(self, name, text=None):
         self.nav.push(TestPage(self, name, text))
@@ -486,7 +545,7 @@ class Window(Adw.ApplicationWindow):
                            margin_start=12, margin_end=12, margin_top=6, margin_bottom=18)
         for c in self.course.wanted()[len(HOME_ROW):]:
             b = Gtk.Button(label=key_name(c))
-            b.connect("clicked", lambda _b, k=c: (dialog.close(), self.nav.push(OneKeyPage(self, k))))
+            b.connect("clicked", lambda _b, k=c: (dialog.close(), self.open_key(k)))
             flow.append(b)
         view.set_content(flow)
         dialog.set_child(view)
@@ -496,10 +555,12 @@ class Window(Adw.ApplicationWindow):
         """A row of small pictures to choose a theme from."""
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=len(style.THEMES),
                            min_children_per_line=2, homogeneous=True, column_spacing=6, row_spacing=6)
-        first = None
+        first, self.previews = None, []
         for name, theme in style.THEMES.items():
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            box.append(ThemePreview(theme))
+            self.previews.append(ThemePreview(theme))
+            self.previews[-1].set_layout(self.course.flush, self.course.sidebar_left)
+            box.append(self.previews[-1])
             box.append(Gtk.Label(label=theme["name"], css_classes=["caption"]))
             b = Gtk.ToggleButton(child=box, group=first, active=theme is style.current,
                                  css_classes=["flat", "theme"], halign=Gtk.Align.CENTER)
@@ -515,8 +576,15 @@ class Window(Adw.ApplicationWindow):
         return flow
 
     def _preferences(self):
+        """Two pages, with a switcher above them."""
         c = self.course
-        page = Adw.PreferencesPage()
+        page, looks = Adw.PreferencesPage(), Adw.PreferencesPage()
+        stack = Gtk.Stack(css_classes=["paged"], vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE)
+        stack.add_titled(page, "practice", "Practice")
+        stack.add_titled(looks, "appearance", "Appearance")
+        both = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        both.append(Gtk.StackSwitcher(stack=stack, halign=Gtk.Align.CENTER, css_classes=["pages"]))
+        both.append(stack)
         entry = Adw.EntryRow(title="Name", text=c.name, show_apply_button=True)
 
         def rename(_e):
@@ -546,8 +614,8 @@ class Window(Adw.ApplicationWindow):
                                                        None if c.sound else self.speaker.stop()))
             return r
         group(page, entry, title="Student")
-        group(page, self._themes(), title="Theme")
-        group(page, switch("Page to the edges", "With a line beside the sidebar, instead of a rounded page in a frame",
+        group(looks, self._themes(), title="Theme")
+        group(looks, switch("Page to the edges", "With a line beside the sidebar, instead of a rounded page in a frame",
                            "flush"),
               switch("Sidebar on the left", "", "sidebar_left"), title="Layout")
         group(page,
@@ -601,7 +669,7 @@ class Window(Adw.ApplicationWindow):
         reset.connect("activated", erase)
         group(page, combo, reset, title="Course", description="Keys are added as you are ready for them, "
               "but you can go anywhere you like.")
-        return page
+        return both
 
     def _help(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=24, margin_bottom=24,

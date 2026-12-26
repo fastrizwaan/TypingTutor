@@ -1,4 +1,4 @@
-"""Custom-drawn widgets: the typing box, the fingering chart and the key graphs."""
+"""Widgets of our own: the typing box, the fingering chart, the keyboard map and the graphs."""
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -234,7 +234,11 @@ class ThemePreview(Gtk.Widget):
 
     def __init__(self, theme):
         super().__init__()
-        self.theme = theme
+        self.theme, self.flush, self.left = theme, False, False
+
+    def set_layout(self, flush, left):
+        self.flush, self.left = flush, left
+        self.queue_draw()
 
     def do_measure(self, orientation, _for_size):
         n = 84 if orientation == Gtk.Orientation.HORIZONTAL else 54
@@ -242,25 +246,102 @@ class ThemePreview(Gtk.Widget):
 
     def do_snapshot(self, snap):
         t, w, h = self.theme, self.get_width(), self.get_height()
+        side = lambda x, wide: w - x - wide if self.left else x     # the same place, for either sidebar
         fill_round(snap, 0, 0, w, h, 8, rgba(t["frame"]))
-        fill_round(snap, 4, 4, w * .68, h - 8, 5, rgba(t["panel"]))
-        fill_round(snap, w * .68, 12, w * .26, 8, 3, rgba(t["panel"]))
-        fill_round(snap, 10, 12, w * .36, 5, 2, rgba(t["accent"]))
-        fill_round(snap, 10, 23, w * .52, 10, 3, rgba(t["card"]), faded(rgba(t["accent"]), .3))
-        fill_round(snap, 10, 38, w * .24, 7, 3, rgba(t["fill"]))
+        if self.flush:
+            whole = Gsk.RoundedRect()
+            whole.init_from_rect(Graphene.Rect().init(0, 0, w, h), 8)
+            snap.push_rounded_clip(whole)
+            snap.append_color(rgba(t["panel"]), Graphene.Rect().init(side(0, w * .7), 0, w * .7, h))
+            snap.pop()
+            fill_round(snap, side(w * .74, w * .22), 12, w * .22, 8, 3, rgba(t["panel"]))
+        else:
+            fill_round(snap, side(4, w * .68), 4, w * .68, h - 8, 5, rgba(t["panel"]))
+            fill_round(snap, side(w * .68, w * .26), 12, w * .26, 8, 3, rgba(t["panel"]))
+        x = side(4, w * .68) + 6
+        fill_round(snap, x, 12, w * .36, 5, 2, rgba(t["accent"]))
+        fill_round(snap, x, 23, w * .52, 10, 3, rgba(t["card"]), faded(rgba(t["accent"]), .3))
+        fill_round(snap, x, 38, w * .24, 7, 3, rgba(t["fill"]))
         for i in range(2):
-            fill_round(snap, w * .77, 26 + 9 * i, w * .16, 3, 1, faded(rgba(t["frame_fg"]), .8))
+            fill_round(snap, side(w * .77, w * .16), 26 + 9 * i, w * .16, 3, 1, faded(rgba(t["frame_fg"]), .8))
+
+
+class KeyMap(Gtk.Grid):
+    """The keyboard, each key showing how it is going. Pressing one calls chosen(character)."""
+    __gtype_name__ = "KeyMap"
+    STATES = {"settled": "Settled", "practising": "Practising", "to come": "To come"}
+
+    def __init__(self, chosen):
+        super().__init__(column_homogeneous=True, hexpand=True)
+        self.chosen, self.keys = chosen, []
+        self.update_property([Gtk.AccessibleProperty.LABEL], ["Your keys"])
+        for r, (low, high, x) in enumerate(KEY_ROWS):
+            for i, c in enumerate(low):
+                b = Gtk.Button(css_classes=["mapkey"], child=Gtk.Label(justify=Gtk.Justification.CENTER))
+                b.connect("clicked", self._clicked)
+                b.chars, b.both = [], (c,) if c.isalpha() else (c, high[i])
+                self.attach(b, round((x + i) * 4), r, 4, 1)          # in quarters of a key
+                self.keys.append(b)
+
+    def show_course(self, course, name, speed):
+        """name(char) and speed(char) put a key and its speed into words."""
+        for b in self.keys:
+            states = {c: course.state(c) for c in b.both}
+            b.chars = [c for c in b.both if states[c]]
+            main = states[b.chars[0]] if b.chars else ""             # a key wears the colour of its first character
+            b.set_css_classes(["mapkey", main.replace(" ", "-") or "off"])
+            b.set_sensitive(bool(b.chars))
+            faint = lambda c: "" if states[c] in ("settled", "practising") else ' alpha="55%"'
+            b.get_child().set_markup("\n".join(f"<span{faint(c)}>{GLib.markup_escape_text(name(c))}</span>"
+                                               for c in reversed(b.both)))
+            about = [", ".join(filter(None, (f"{name(c)}  {self.STATES[states[c]].lower()}", speed(c)))) for c in b.chars]
+            b.set_tooltip_text("\n".join(about) or None)
+            b.update_property([Gtk.AccessibleProperty.LABEL], ["; ".join(about) or f"{name(b.both[0])}  not chosen"])
+
+    def _clicked(self, b):
+        if len(b.chars) == 1:
+            self.chosen(b.chars[0])
+            return
+        box = Gtk.Box(spacing=6)                   # two characters on this key: which one?
+        pop = Gtk.Popover(child=box)
+        pop.set_parent(b)
+        pop.connect("closed", lambda p: GLib.idle_add(p.unparent))
+        for c in b.chars:
+            pick = Gtk.Button(label=c, css_classes=["flat"], tooltip_text=f"Practise {c}")
+            pick.connect("clicked", lambda _b, c=c: (pop.popdown(), self.chosen(c)))
+            box.append(pick)
+        pop.popup()
+
+
+class MapLegend(Gtk.FlowBox):
+    """What the colours of the keyboard map mean, and how many keys there are of each."""
+    __gtype_name__ = "MapLegend"
+
+    def __init__(self):
+        super().__init__(selection_mode=Gtk.SelectionMode.NONE, halign=Gtk.Align.CENTER, column_spacing=12,
+                         max_children_per_line=3, can_focus=False, can_target=False)
+        self.labels = {}
+        for state in KeyMap.STATES:
+            item = Gtk.Box(spacing=8)
+            item.append(Gtk.Box(css_classes=["mapkey", "swatch", state.replace(" ", "-")], valign=Gtk.Align.CENTER))
+            self.labels[state] = Gtk.Label(css_classes=["caption", "numeric"])
+            item.append(self.labels[state])
+            self.append(item)
+
+    def show_course(self, course):
+        states = [course.state(c) for c in course.wanted()]
+        for state, label in self.labels.items():
+            label.set_text(f"{KeyMap.STATES[state]}  {states.count(state)}")
 
 
 # Colours: first two slots of a palette checked for colour-blind separation.
 SERIES = {False: ("#257de0", "#f47230"), True: ("#338ced", "#e76624")}
 
 
-class KeyGraph(Gtk.Widget):
-    """One pair of bars (this session, history) for every key taught."""
-    __gtype_name__ = "KeyGraph"
-    LEFT, BOTTOM, TOP = 44, 26, 12
-    SLOT = 22
+class Graph(Gtk.Widget):
+    """What the graphs share: a scale, a goal, and columns that light up and explain themselves."""
+    __gtype_name__ = "TypingGraph"
+    LEFT, RIGHT, BOTTOM, TOP = 44, 0, 26, 12
 
     def __init__(self, unit, top_value):
         super().__init__(hexpand=True)
@@ -273,12 +354,9 @@ class KeyGraph(Gtk.Widget):
         motion.connect("leave", lambda _c: self._hover(None))
         self.add_controller(motion)
 
-    def set_rows(self, rows, goal=None):
-        """rows: (key, session value or None, history value or None)"""
+    def _show(self, rows, goal, text):
         self.rows, self.goal = rows, goal
-        text = "; ".join(f"{k}: session {s if s is not None else '-'}, history {h if h is not None else '-'}"
-                         for k, s, h in rows)
-        self.update_property([Gtk.AccessibleProperty.LABEL], [f"{self.unit} per key. {text}"])
+        self.update_property([Gtk.AccessibleProperty.LABEL], [text])
         self.queue_resize()
         self.queue_draw()
 
@@ -287,18 +365,59 @@ class KeyGraph(Gtk.Widget):
             self.hover = i
             self.queue_draw()
 
-    def _at(self, x):
-        i = int((x - self.LEFT) // self.SLOT)
-        return i if 0 <= i < len(self.rows) and x >= self.LEFT else None
-
     def _tooltip(self, _w, x, _y, _kb, tip):
         i = self._at(x)
         if i is None:
             return False
-        k, s, h = self.rows[i]
-        say = lambda v: "not typed yet" if v is None else f"{v} {self.unit}"
-        tip.set_text(f"Key  {k}\nThis session: {say(s)}\nHistory: {say(h)}")
+        tip.set_text(self._about(self.rows[i]))
         return True
+
+    def _text(self, snap, s, x, cy, align=0.5, alpha=.65):
+        lay = self.create_pango_layout(s)
+        f = Pango.FontDescription("sans")
+        f.set_absolute_size(11 * Pango.SCALE)
+        lay.set_font_description(f)
+        tw, th = lay.get_pixel_size()
+        draw_text(snap, lay, x - tw * align, cy - th / 2, faded(self.get_color(), alpha))
+
+    def _scale(self, snap, values):
+        """Draw the lines behind the values. Returns the function from a value to its height."""
+        ink, right = self.get_color(), self.get_width() - self.RIGHT
+        plot = self.get_height() - self.BOTTOM - self.TOP
+        top = max(values + [self.minimum_top, self.goal or 0])
+        step = next(s for s in (10, 20, 25, 50, 100, 200, 500, 1000, 10000) if top / s <= 5)
+        top = -(-top // step) * step
+        y = lambda v: self.TOP + plot * (1 - v / top)
+        for v in range(0, int(top) + 1, step):
+            snap.append_color(faded(ink, .25 if v == 0 else .1),
+                              Graphene.Rect().init(self.LEFT, round(y(v)), right - self.LEFT, 1))
+            self._text(snap, str(v), self.LEFT - 8, y(v), 1)
+        return y
+
+    def _goal_line(self, snap, y):
+        for gx in range(self.LEFT, self.get_width() - self.RIGHT, 8):
+            snap.append_color(faded(self.get_color(), .55), Graphene.Rect().init(gx, round(y(self.goal)), 4, 1))
+
+
+class KeyGraph(Graph):
+    """One pair of bars (this session, history) for every key taught."""
+    __gtype_name__ = "KeyGraph"
+    SLOT = 22
+
+    def set_rows(self, rows, goal=None):
+        """rows: (key, session value or None, history value or None)"""
+        text = "; ".join(f"{k}: session {s if s is not None else '-'}, history {h if h is not None else '-'}"
+                         for k, s, h in rows)
+        self._show(rows, goal, f"{self.unit} per key. {text}")
+
+    def _at(self, x):
+        i = int((x - self.LEFT) // self.SLOT)
+        return i if 0 <= i < len(self.rows) and x >= self.LEFT else None
+
+    def _about(self, row):
+        k, s, h = row
+        say = lambda v: "not typed yet" if v is None else f"{v} {self.unit}"
+        return f"Key  {k}\nThis session: {say(s)}\nHistory: {say(h)}"
 
     def do_measure(self, orientation, _for_size):
         if orientation == Gtk.Orientation.HORIZONTAL:
@@ -307,49 +426,90 @@ class KeyGraph(Gtk.Widget):
         return 220, 220, -1, -1
 
     def do_snapshot(self, snap):
-        ink = self.get_color()
-        dark = Adw.StyleManager.get_default().get_dark()
-        blue, orange = map(rgba, SERIES[dark])
+        blue, orange = map(rgba, SERIES[Adw.StyleManager.get_default().get_dark()])
         w, h = self.get_width(), self.get_height()
-        plot = h - self.BOTTOM - self.TOP
-        values = [v for _, a, b in self.rows for v in (a, b) if v is not None]
-        top = max(values + [self.minimum_top, self.goal or 0])
-        step = next(s for s in (10, 20, 25, 50, 100, 200, 500, 1000, 10000) if top / s <= 5)
-        top = -(-top // step) * step
-        y = lambda v: self.TOP + plot * (1 - v / top)
-
-        def text(s, x, cy, align=0.5, alpha=.65):
-            lay = self.create_pango_layout(s)
-            f = Pango.FontDescription("sans")
-            f.set_absolute_size(11 * Pango.SCALE)
-            lay.set_font_description(f)
-            tw, th = lay.get_pixel_size()
-            draw_text(snap, lay, x - tw * align, cy - th / 2, faded(ink, alpha))
-
-        for v in range(0, int(top) + 1, step):
-            snap.append_color(faded(ink, .25 if v == 0 else .1),
-                              Graphene.Rect().init(self.LEFT, round(y(v)), w - self.LEFT, 1))
-            text(str(v), self.LEFT - 8, y(v), 1)
+        y = self._scale(snap, [v for _, a, b in self.rows for v in (a, b) if v is not None])
+        floor = y(0)
         if self.hover is not None and self.hover < len(self.rows):
-            snap.append_color(faded(ink, .07), Graphene.Rect().init(
-                self.LEFT + self.hover * self.SLOT, self.TOP, self.SLOT, plot))
+            snap.append_color(faded(self.get_color(), .07), Graphene.Rect().init(
+                self.LEFT + self.hover * self.SLOT, self.TOP, self.SLOT, floor - self.TOP))
         for i, (k, *pair) in enumerate(self.rows):
             x = self.LEFT + i * self.SLOT + 3
             for j, (v, colour) in enumerate(zip(pair, (blue, orange))):
                 if v:
-                    bh = max(2, plot * v / top)
+                    bh = max(2, floor - y(v))
                     rr = Gsk.RoundedRect()
                     r, z = Graphene.Size().init(3, min(3, bh)), Graphene.Size().init(0, 0)
-                    rect = Graphene.Rect().init(x + j * 8, self.TOP + plot - bh, 6, bh)
+                    rect = Graphene.Rect().init(x + j * 8, floor - bh, 6, bh)
                     rr.init(rect, r, r, z, z)
                     snap.push_rounded_clip(rr)
                     snap.append_color(colour, rect)
                     snap.pop()
-            text(k, x + 7, h - self.BOTTOM / 2, alpha=.9)
+            self._text(snap, k, x + 7, h - self.BOTTOM / 2, alpha=.9)
         if self.goal:
-            for gx in range(self.LEFT, w, 8):
-                snap.append_color(faded(ink, .55), Graphene.Rect().init(gx, round(y(self.goal)), 4, 1))
-            text("goal", w - 4, y(self.goal) - 8, 1)
+            self._goal_line(snap, y)
+            self._text(snap, "goal", w - 4, y(self.goal) - 8, 1)
+
+
+class TestGraph(Graph):
+    """Speed from one test to the next: a line with a dot for each."""
+    __gtype_name__ = "TestGraph"
+    RIGHT = 60                                     # room for the latest speed, and the word "goal"
+
+    def __init__(self):
+        super().__init__("WPM", 40)
+
+    def set_tests(self, tests, goal):
+        self._show(tests, goal, "Speed in each test. " + "; ".join(f"{t['date']}: {t['wpm']} WPM" for t in tests))
+
+    def _x(self, i):
+        first, last = self.LEFT + 12, self.get_width() - self.RIGHT - 8
+        return first + (last - first) * i / max(1, len(self.rows) - 1)
+
+    def _at(self, x):
+        if not self.rows or not self.LEFT <= x <= self.get_width() - self.RIGHT + 8:
+            return None
+        return min(range(len(self.rows)), key=lambda i: abs(self._x(i) - x))
+
+    def _about(self, t):
+        return f"{t['wpm']} WPM, {t['accuracy']}% right\n{t['kind']}\n{t['date']}"
+
+    def do_measure(self, orientation, _for_size):
+        n = 240 if orientation == Gtk.Orientation.HORIZONTAL else 200
+        return n, n, -1, -1
+
+    def do_snapshot(self, snap):
+        if not self.rows:
+            return
+        blue, card = rgba(SERIES[Adw.StyleManager.get_default().get_dark()][0]), rgba(style.current["card"])
+        y = self._scale(snap, [t["wpm"] for t in self.rows])
+        points = [(self._x(i), y(t["wpm"])) for i, t in enumerate(self.rows)]
+        if self.goal:
+            self._goal_line(snap, y)
+        if self.hover is not None and self.hover < len(points):
+            snap.append_color(faded(self.get_color(), .3), Graphene.Rect().init(
+                round(points[self.hover][0]), self.TOP, 1, y(0) - self.TOP))
+        path = Gsk.PathBuilder()
+        path.move_to(*points[0])
+        for point in points[1:]:
+            path.line_to(*point)
+        stroke = Gsk.Stroke.new(2)
+        stroke.set_line_join(Gsk.LineJoin.ROUND)
+        snap.append_stroke(path.to_path(), stroke, blue)
+        for px, py in points:
+            fill_round(snap, px - 6, py - 6, 12, 12, 6, card)        # a ring, to part the dot from the line
+            fill_round(snap, px - 4, py - 4, 8, 8, 4, blue)
+        (px, py), edge = points[-1], self.get_width() - self.RIGHT + 6
+        self._text(snap, f"{self.rows[-1]['wpm']} WPM", edge, py, 0, .9)
+        if self.goal:
+            gy = y(self.goal)
+            if abs(gy - py) < 14:                  # keep clear of the latest speed
+                gy = py + (14 if gy >= py else -14)
+            self._text(snap, "goal", edge, gy, 0)
+        base = self.get_height() - self.BOTTOM / 2
+        self._text(snap, self.rows[0]["date"], self.LEFT, base, 0)
+        if self.rows[-1]["date"] != self.rows[0]["date"]:
+            self._text(snap, self.rows[-1]["date"], self.get_width() - self.RIGHT, base, 1)
 
 
 def legend():

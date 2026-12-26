@@ -240,6 +240,34 @@ class Course:
     def key(self, c, pad=False):
         return (self.pad if pad else self.keys).get(c) or Key()
 
+    def state(self, c):
+        """How a key stands: "settled", "practising", "to come", or "" if it is not wanted."""
+        if c not in self.wanted():
+            return ""
+        return "to come" if c not in self.met else "settled" if self.key(c).settled(self.goal) else "practising"
+
+    def next_step(self):
+        """What the next lesson is for, without starting it: (what, keys)."""
+        if self.new_key:
+            return "new", self.new_key
+        if not self.shift and SHIFT_AFTER in self.met and self.ready():
+            return "shift", ""
+        if self.to_come() and self.ready():
+            return "new", self.to_come()[0]
+        known = self.known()
+        weak = [c for c in self.ranked(known) if self.state(c) == "practising"]
+        weak.sort(key=lambda c: c != known[-1])                     # the newest comes first
+        return ("practise", "".join(weak[:3])) if weak else ("done", "")
+
+    def stages(self):
+        """(name, keys met, keys in all) for each stage of the course that adds something."""
+        found, wanted = [], self.wanted()
+        for name, keys in STAGES:
+            keys = [c for c in keys if c in wanted]
+            if not found or len(keys) > found[-1][2]:
+                found.append((name, sum(c in self.met for c in keys), len(keys)))
+        return found
+
     def ready(self, pad=False):
         """Time for a new key? The newest must be settled, and four in five of the others."""
         known = self.known(pad)

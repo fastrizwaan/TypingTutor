@@ -14,13 +14,14 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 **Lessons**
 - One key at a time, from four keys to the whole keyboard. A new key arrives when the last one feels settled.
 - Keys you find hard turn up more often, and you can practise any single key.
+- A map of the keyboard shows which keys are settled, which need practice and which are still to come. Choose one to practise it.
 - A fingering chart shows which finger to use for each new key.
 - If you can already type, a short starting test finds your place.
 - Lessons for the number pad.
 
 **Tests and progress**
 - Tests on the keys you know, five short stories, or any plain text file of your own.
-- A report with your speed and accuracy, overall and for every key.
+- A report with your speed and accuracy, overall and for every key, and how your tests are getting faster.
 - Separate progress for everyone who shares the computer.
 
 **Letter Invaders**

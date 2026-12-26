@@ -258,7 +258,7 @@ class LessonPage(TypingPage):
         """Alternating home+key drills (e.g. 'kiki ikki ...') three times, matching typing-tutor-4."""
         w = self.course.writer
         home = home_of(key)
-        partner = home if home != key else "f" if home in "asd" else "j"
+        partner = home if home != key else {"f": "d", "j": "f"}.get(home, "f" if home in "asd" else "j")
         if home != key:
             note = f"Use your {finger_of(home)} to strike both the ‘{key_name(home)}’ and ‘{key_name(key)}’ keys."
         else:
