@@ -121,6 +121,9 @@ class Window(Adw.ApplicationWindow):
                               tooltip_text="Main Menu", visible=False)
         header.pack_end(more)
         view.add_top_bar(header)
+        # beside the sidebar the header would be empty, unless the desktop has window buttons on the left
+        left = (self.get_settings().get_property("gtk-decoration-layout") or "").split(":")[0]
+        view.set_reveal_top_bars(any(b in left for b in ("close", "minimize", "maximize")))
         bar = Adw.ViewSwitcherBar(stack=self.tabs)
         view.add_bottom_bar(bar)
         split = Adw.OverlaySplitView(content=view, sidebar=self._sidebar(), sidebar_position=Gtk.PackType.END,
@@ -131,7 +134,7 @@ class Window(Adw.ApplicationWindow):
         # with little room, the sidebar gives way to a bar at the bottom and a menu
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 760sp"))
         for widget, prop, value in ((split, "collapsed", True), (split, "show-sidebar", False),
-                                    (bar, "reveal", True), (more, "visible", True),
+                                    (bar, "reveal", True), (more, "visible", True), (view, "reveal-top-bars", True),
                                     (self.heading, "visible", True)):
             narrow.add_setter(widget, prop, value)
         narrow.connect("apply", lambda _b: self.add_css_class("narrow"))
@@ -585,7 +588,7 @@ class Window(Adw.ApplicationWindow):
         return page
 
     def _help(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=6, margin_bottom=24,
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=24, margin_bottom=24,
                       margin_start=18, margin_end=18)
         for line in (HERE / "help.txt").read_text("utf-8").splitlines():
             if line.startswith("# "):
