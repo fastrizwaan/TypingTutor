@@ -1,0 +1,19 @@
+# Getting started
+Typing Tutor teaches you to type without looking at the keyboard. It begins with four keys under your left hand, enough for a few real words, and adds the others one at a time, as you become comfortable with them.
+Sit up, rest your fingers lightly on the home row, and look at the screen. Slow and right is better than quick and wrong; speed arrives by itself.
+
+# Lessons
+A lesson is a handful of drills. Copy the text you see. The blue marker shows the next key, and a red mark shows a slip. You can use Backspace to put it right, or simply carry on. Space or Enter takes you to the next line.
+The sentences are invented as you go, using only keys you have met. Keys you find hard turn up more often, so no two lessons are alike, and no two students get the same ones.
+A new key arrives when the last one feels settled: about nine in ten right, at half your goal speed or better.
+
+The lessons teach letters, numbers and simple punctuation. When you want a challenge, look under Keys to practise in Preferences: double quotes, brackets, money signs and programming symbols can each be switched on.
+
+# Tests
+A test is a longer piece of text, and its result is kept in your report. The stories are good for finding your everyday speed. You can also open any plain text file of your own.
+
+# Moth Watch
+In the game, moths carry words towards your lamps. Type a word to send its moth home. Longer words are worth much more, and typing without slips builds up a bonus.
+
+# Making it yours
+The word lists and sentence patterns are ordinary text files. The folder is shown in the project's README. Add your friends, your cat or your favourite soup, and they will soon be up to no good in your lessons.

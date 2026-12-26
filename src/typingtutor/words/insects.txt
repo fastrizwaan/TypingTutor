@@ -1,0 +1,5 @@
+# Small and mostly six-legged
+ant, aphid, bluebottle, bumblebee, butterfly, caterpillar, centipede, cicada, cockroach, cricket, daddy longlegs/daddy longlegs, damselfly,
+dragonfly, dung beetle, earwig, firefly, fruit fly, gnat, grasshopper, greenfly, hawkmoth, honeybee, hornet, horsefly, katydid,
+lacewing, ladybird, leafcutter ant, locust, mayfly, midge, millipede, mosquito/mosquitoes, moth, praying mantis, scorpion, silkworm, slug, snail,
+spider, stag beetle, stick insect, tarantula, termite, wasp, weevil, woodlouse/woodlice

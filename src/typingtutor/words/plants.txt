@@ -1,0 +1,8 @@
+# Leaves, blooms and trees
+agave, alder, allium, amaryllis, artichoke, ash tree, bamboo, banyan, baobab, beech, begonia, birch, bluebell, bonsai, bougainvillea,
+bramble, buttercup, cactus/cacti, camellia, cedar, cherry tree, chestnut tree, clover, cornflower, crocus, cycad, cypress, daisy, dandelion,
+edelweiss, eucalyptus, fern, fig tree, foxglove, frangipani, fuchsia, gardenia, geranium, gladiolus/gladioli, gorse bush, hawthorn, hazel, hibiscus,
+holly bush, honeysuckle, hydrangea, iris, ivy, jacaranda, jasmine, juniper, larch, lily, lotus, magnolia, mangrove, marigold, mistletoe,
+moss, mulberry tree, nettle, olive tree, orchid, pansy, passion flower, peony, pine, plane tree, poplar, poppy, primrose, redwood, reed, rose bush,
+rowan, saffron, sequoia, shamrock, snowdrop, spruce, sunflower, sycamore, thistle, toadstool, tulip, turnip, venus flytrap, walnut tree,
+water lily, weeping willow, wisteria, witch hazel, yew

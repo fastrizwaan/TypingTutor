@@ -1,0 +1,15 @@
+# First names from all over
+Aaliyah, Abdul, Agnes, Ahmed, Aiko, Akira, Alasdair, Alfredo, Alejandra, Amara, Amina, Anand, Anjali, Anouk, Arjun,
+Astrid, Aurelio, Ayesha, Babatunde, Barnaby, Basil, Beatrix, Bertil, Bilal, Boris, Bronwyn, Camille, Cedric, Chidi,
+Chiyo, Clementine, Cordelia, Cosmo, Dafydd, Dalia, Danilo, Darius, Deepak, Desmond, Dmitri, Dolores, Dorothea, Ebenezer,
+Edwina, Ekaterina, Elif, Emeka, Enid, Enzo, Esme, Ezra, Fatima, Faisal, Felix, Fergus, Fernanda, Fiona, Fleur, Florian,
+Freya, Fumiko, Gareth, Genevieve, Gertrude, Giovanni, Giulia, Gopal, Greta, Gustavo, Gwen, Hafsa, Hamza, Hannelore, Haruki,
+Hassan, Heidi, Hiroshi, Horatio, Hortense, Hugo, Ibrahim, Ignatius, Imran, Indira, Ingeborg, Isolde, Ivan, Jacinta, Jalal,
+Jasper, Javier, Jemima, Jia, Jomo, Juniper, Kabir, Kamala, Katya, Kavita, Keiko, Khalid, Kofi, Kwame, Lakshmi, Lars, Laszlo,
+Leila, Leopold, Lionel, Lotte, Lucinda, Ludmila, Luigi, Magnus, Maeve, Mansoor, Marguerite, Mariam, Matilda, Mei, Mehmet,
+Milo, Minh, Mirza, Mohini, Montgomery, Muriel, Nadia, Nasreen, Nikolai, Niamh, Nigel, Noor, Octavia, Olga, Omar, Orla, Osman,
+Otto, Paloma, Parveen, Pascal, Pedro, Penelope, Percival, Petra, Philippa, Pilar, Priya, Quentin, Quincy, Rafael, Rahim,
+Ravi, Reginald, Rohan, Rosalind, Rukhsana, Rupert, Saanvi, Sadia, Salma, Samir, Sanjay, Saskia, Selma, Sergei, Shabnam, Shanti,
+Sigrid, Sofia, Soren, Sunita, Suresh, Svetlana, Tadeusz, Tariq, Tenzin, Thaddeus, Theodora, Tomoko, Ulla, Umberto, Ursula,
+Usman, Valentina, Vasily, Vikram, Wendell, Wilhelmina, Winifred, Xavier, Ximena, Xiu, Yasmin, Yuki, Yusuf, Yvette, Zainab,
+Zara, Zeno, Zoltan, Zubair, Zuleika

@@ -1,0 +1,6 @@
+# Ways to get about
+airship, ambulance, barge, bicycle, bobsleigh, bulldozer, bus, cable car, canoe, caravan, cargo ship, chariot, coracle, dinghy, double-decker, dogsled,
+express train, ferry, fire engine, fishing boat, forklift, galleon, glider, go-kart, gondola, helicopter, hot-air balloon, hovercraft/hovercraft, ice cream van, jeep,
+jet ski, kayak, lifeboat, limousine, longboat, milk float, minibus, monorail, moped, motorbike, oil tanker, paddle steamer, penny-farthing, pickup truck,
+pogo stick, punt, racing car, raft, removal van, rickshaw, rocket, rowing boat, scooter, seaplane, shopping trolley, skateboard, sledge, snowplough, spaceship,
+steam train, steamroller, submarine, tandem, tank, taxi, toboggan, tractor, tram, tricycle, tugboat, unicycle, wagon, yacht

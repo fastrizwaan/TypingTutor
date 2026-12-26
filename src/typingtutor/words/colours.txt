@@ -1,0 +1,7 @@
+# Colours and near-colours
+amber, apricot, aquamarine, avocado green, beige, black, blue, bottle green, brick red, bright orange, burgundy, canary yellow, caramel, cherry red, chestnut, cobalt blue,
+coral, cream, crimson, custard yellow, dark blue, dove grey, duck-egg blue, dusty pink, ebony, electric blue, emerald, fuchsia, ginger, gold, grape, green, grey, hazel,
+indigo, ink-stained, ivory, jade, jet black, khaki, lavender, lemon yellow, lilac, lime green, magenta, mahogany, maroon, mauve, midnight blue, mint green, moss green,
+mud brown, mulberry, mustard, navy blue, ochre, off-white, olive, orange, pale pink, peach, pearl grey, pillar-box red, pink, plaid, plum, polka-dot, porridge grey,
+purple, raspberry, red, rose pink, royal blue, ruby, rust, sage green, salmon pink, sandy, sapphire, scarlet, sea green, silver, sky blue, slate grey, snow white,
+striped, tartan, teal, terracotta, tomato red, turquoise, ultramarine, vermilion, violet, white, yellow, zigzag

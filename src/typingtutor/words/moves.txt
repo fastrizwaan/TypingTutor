@@ -1,0 +1,6 @@
+# Ways of going past something. Irregular verbs are written: base/past/-ing
+amble, bounce, bound, canter, careen, cartwheel, charge, clamber, clatter, creep/crept/creeping, dance, dart, dash, dawdle, drift, float, flounce, flutter, fly/flew/flying, gallop, glide, hike, hobble, hop/hopped/hopping, hover, hurry,
+jog/jogged/jogging, jump, limp, loiter, lope, lumber, lurch, march, meander, moonwalk, parade, pedal/pedalled/pedalling, pirouette, plod/plodded/plodding, plummet, pogo, prance, prowl, race, ramble, ricochet, roam, roll, run/ran/running, rush,
+sail, sashay, saunter, scamper, scoot, scramble, scurry, scuttle, shuffle, sidle, skate, ski/skied/skiing, skid/skidded/skidding, skip/skipped/skipping, slide/slid/sliding, slink/slunk/slinking, slither, slouch, sneak, snowboard, somersault, speed/sped/speeding, sprint,
+stagger, stomp, stride/strode/striding, stroll, strut/strutted/strutting, stumble, swagger, sweep/swept/sweeping, swim/swam/swimming, swing/swung/swinging, tango, tiptoe, toddle, totter, traipse, tramp, trot/trotted/trotting, trudge, tumble, twirl, vault, waddle, wade, walk,
+waltz, wander, whirl, whizz, wobble, wriggle, zigzag/zigzagged/zigzagging, zoom

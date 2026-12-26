@@ -1,0 +1,18 @@
+# Objects, useful and otherwise
+abacus, alarm clock, alibi, anchor, antique vase, anvil, armchair, balloon, barometer, barrel, bathtub, beanbag, bell, birdcage, birthday card,
+blanket, blueprint, bookcase, bookmark, boomerang, bottle opener, bowling ball, brass doorknob, briefcase, broomstick, bucket, bunk bed, button, cake tin,
+calculator, camera, candelabra, candlestick, cardboard box, carpet, cauldron, chandelier, chequebook, chess set, chopping board, clipboard,
+coat hanger, coffee pot, colander, comb, compass, corkscrew, crossword, crown, crystal ball, cuckoo clock, curtain rail, cushion, deckchair,
+dictionary, dinner gong, doorbell, doormat, drainpipe, dustbin, easel, egg timer, encyclopedia, envelope, extension cord, feather duster, filing cabinet,
+fire extinguisher, fishing rod, flagpole, flowerpot, folding table, fountain pen, fridge magnet, frying pan, garden gnome, garden hose, gas lamp, globe,
+grandfather clock, gravy boat, hairbrush, hammock, handkerchief, hat stand, hourglass, inkwell, invisible ladder, ironing board, jack-in-the-box/jacks-in-the-box, jam jar,
+jigsaw puzzle, kaleidoscope, kettle, keyboard, keyhole, kite, ladle, lampshade, lantern, lawnmower, letterbox, light bulb, love letter, magic carpet,
+magic lamp, magnet, magnifying glass, manuscript, map, marble, matchbox, mattress, megaphone, metronome, microscope, milk bottle, milking stool, mirror, mop,
+mousetrap, music box, nutcracker, padlock, paintbrush, paper bag, paper lantern, paperclip, paperweight, parachute, parasol, pendulum, pepper mill,
+periscope, photograph, picnic basket, pillow, pinball machine, plughole, pocket watch, porcelain dog, postage stamp, potato peeler, printing press, quill, quilt,
+radiator, raffle ticket, rainbow, recipe book, remote control, riddle, rocking chair, rocking horse, rolling pin, rope ladder, rubber duck, rubber stamp,
+sandcastle, saucepan, screwdriver, secret diary, sewing machine, shoebox, shopping list, shovel, signpost, skeleton key, sledgehammer, snow globe, sofa, spatula,
+spinning top, spinning wheel, sponge, stapler, statue, stepladder, stethoscope, suitcase, sundial, tablecloth, tape measure, tea cosy, teacup, teapot, teaspoon,
+telescope, thermometer, thimble, tin opener, toaster, tombstone, toolbox, toothbrush, torch, traffic cone, treasure chest, treasure map, trophy, typewriter, umbrella,
+unpaid bill, vacuum cleaner, wardrobe, washing line, wastepaper basket, watering can, weather vane, wheelbarrow, whistle, wind chime, wishing well, wooden leg,
+wooden spoon, writing desk, yardstick, yo-yo, zip

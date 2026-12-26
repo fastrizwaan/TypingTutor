@@ -1,0 +1,12 @@
+# What somebody is like
+absent-minded, affable, aloof, ambitious, amiable, anxious, apologetic, argumentative, audacious, bashful, bewildered, boastful, bossy, brave, broody, careful, careless,
+cautious, charming, cheeky, cheerful, clumsy, cranky, cryptic, curious, cynical, daring, dashing, dazed, debonair, defiant, delirious, devious, dignified, dizzy, dozy,
+dramatic, drowsy, eager, earnest, eccentric, eerie, elated, eloquent, enigmatic, envious, exasperated, excitable, exhausted, famous, fearless, feisty, fidgety, flustered,
+forgetful, forlorn, frantic, friendly, furious, fussy, gallant, garrulous, gentle, giddy, gleeful, gloomy, graceful, grandiose, grateful, gregarious, grumpy, gullible, haughty,
+heroic, hesitant, homesick, honest, hopeful, humble, hungry, hysterical, idle, impatient, impish, incognito, indignant, inquisitive, insomniac, introverted, jaded, jealous, jittery,
+jolly, jovial, jubilant, kindly, lazy, lethargic, lonely, long-winded, lovelorn, loyal, majestic, meek, melancholy, melodramatic, meticulous, mischievous, miserly, modest,
+moonstruck, muddled, mysterious, mystified, naive, nervous, nocturnal, noisy, nonchalant, nosy, nostalgic, obstinate, optimistic, overdressed, overjoyed, patient, peckish, pedantic,
+peevish, pensive, perky, perplexed, philosophical, placid, playful, polite, pompous, proud, punctual, puzzled, quarrelsome, quick-witted, quiet, reckless, reluctant, resolute, restless,
+righteous, rowdy, sarcastic, scatterbrained, sceptical, seasick, secretive, sensible, sentimental, serene, shy, silly, sincere, sleepless, sleepy, sly, smug, snobbish, sociable, solemn, spirited,
+stoic, stubborn, studious, suave, sulky, superstitious, surly, suspicious, sympathetic, tactful, tactless, talkative, thoughtful, thrifty, timid, tipsy, tireless, triumphant, ticklish, unhinged,
+unimpressed, unlucky, vain, valiant, vigilant, whimsical, wistful, witty, worldly, xenial, yawning, zany, zealous

@@ -1,0 +1,97 @@
+#!/bin/sh
+# Installs Typing Tutor from these files, using the system's own Python and GTK.
+id=io.github.fastrizwaan.TypingTutor
+prefix=/usr/local
+action= force=
+
+usage() {
+    cat <<U
+Usage: ./setup [OPTION]...
+Install or uninstall Typing Tutor.
+
+  -i, --install       install
+  -u, --uninstall     uninstall; saved progress is kept
+  -p, --prefix PATH   where to (default: /usr/local, which needs sudo)
+  -f, --force         install even if something it needs is missing
+  -h, --help          show this help
+U
+}
+wrong() { echo "$1" >&2; usage >&2; exit 2; }
+
+while [ $# -gt 0 ]; do
+    case $1 in
+        -i|--install) action=install ;;
+        -u|--uninstall) action=uninstall ;;
+        -p|--prefix) [ $# -gt 1 ] || wrong "$1 needs a path"; prefix=$2; shift ;;
+        --prefix=*) prefix=${1#*=} ;;
+        -f|--force) force=1 ;;
+        -h|--help) usage; exit ;;
+        *) wrong "Unknown option: $1" ;;
+    esac
+    shift
+done
+[ -n "$action" ] || { usage; exit; }
+case $prefix in /*) ;; *) wrong "The prefix must be a full path, not '$prefix'" ;; esac
+set -e
+cd "$(dirname "$0")"
+lib=$prefix/share/typingtutor
+
+check_needs() {
+    /usr/bin/python3 - <<'P'
+import sys
+missing = [] if sys.version_info >= (3, 10) else ["Python 3.10 or newer"]
+try:
+    import gi
+except ImportError:
+    missing.append("PyGObject")
+else:
+    for name, version in (("Gtk", "4.0"), ("Adw", "1"), ("Gst", "1.0")):
+        try:
+            gi.require_version(name, version)
+        except ValueError:
+            missing.append({"Gtk": "GTK 4", "Adw": "libadwaita", "Gst": "GStreamer"}[name])
+    if "libadwaita" not in missing and "GTK 4" not in missing:
+        from gi.repository import Adw
+        if (Adw.MAJOR_VERSION, Adw.MINOR_VERSION) < (1, 6):
+            missing.append("libadwaita 1.6 or newer")
+if missing:
+    sys.exit("Missing: " + ", ".join(missing) + """
+Fedora:         sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-base gstreamer1-plugins-good
+Debian, Ubuntu: sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+Or use --force to install anyway.""")
+P
+}
+
+# So that the menu notices the change at once.
+refresh() {
+    update-desktop-database -q "$prefix/share/applications" 2>/dev/null || true
+    gtk-update-icon-cache -qtf "$prefix/share/icons/hicolor" 2>/dev/null || true
+}
+
+if [ "$action" = install ]; then
+    [ -n "$force" ] || check_needs
+    rm -rf "$lib"
+    install -d "$lib/typingtutor/words" "$lib/typingtutor/stories" "$prefix/bin"
+    install -m644 src/typingtutor/*.py src/typingtutor/*.txt "$lib/typingtutor"
+    install -m644 src/typingtutor/words/*.txt "$lib/typingtutor/words"
+    install -m644 src/typingtutor/stories/*.txt "$lib/typingtutor/stories"
+    cat > "$prefix/bin/typingtutor" <<P
+#!/usr/bin/python3
+import sys
+sys.path.insert(0, "$lib")
+from typingtutor.__main__ import main
+sys.exit(main())
+P
+    chmod 755 "$prefix/bin/typingtutor"
+    install -Dm644 "data/$id.desktop" -t "$prefix/share/applications"
+    install -Dm644 "data/$id.metainfo.xml" -t "$prefix/share/metainfo"
+    install -Dm644 "data/icons/hicolor/scalable/apps/$id.svg" -t "$prefix/share/icons/hicolor/scalable/apps"
+    refresh
+    echo "Installed in $prefix. Open Typing Tutor from your applications, or run: typingtutor"
+else
+    rm -rf "$lib"
+    rm -f "$prefix/bin/typingtutor" "$prefix/share/applications/$id.desktop" \
+        "$prefix/share/metainfo/$id.metainfo.xml" "$prefix/share/icons/hicolor/scalable/apps/$id.svg"
+    refresh
+    echo "Uninstalled from $prefix."
+fi

@@ -1,0 +1,15 @@
+# Towns and cities
+Aberdeen, Accra, Addis Ababa, Adelaide, Agra, Aleppo, Algiers, Almaty, Amman, Amsterdam, Ankara, Antwerp, Athens, Auckland,
+Baghdad, Baku, Bamako, Bangkok, Barcelona, Basel, Beirut, Belgrade, Bergen, Berlin, Bhopal, Bogota, Bologna, Bordeaux,
+Bratislava, Bremen, Brisbane, Bruges, Bucharest, Budapest, Buenos Aires, Bukhara, Cairo, Calcutta, Cape Town, Caracas,
+Cardiff, Casablanca, Chennai, Chicago, Cologne, Colombo, Copenhagen, Cork, Cusco, Dakar, Damascus, Darjeeling, Darwin, Delhi,
+Dhaka, Djibouti, Dresden, Dublin, Dunedin, Durban, Edinburgh, Fez, Florence, Fukuoka, Galway, Geneva, Genoa, Ghent, Glasgow,
+Granada, Halifax, Hamburg, Hanoi, Harare, Havana, Helsinki, Hobart, Hyderabad, Inverness, Isfahan, Istanbul, Jaipur, Jakarta,
+Kabul, Kampala, Karachi, Kathmandu, Khartoum, Kigali, Kingston, Krakow, Kyoto, La Paz, Lagos, Lahore, Leipzig, Lima, Lisbon,
+Liverpool, Ljubljana, Luanda, Lucknow, Lusaka, Luxor, Lyon, Madrid, Manila, Maputo, Marrakesh, Marseille, Melbourne, Milan,
+Minsk, Mogadishu, Mombasa, Montevideo, Montreal, Multan, Mumbai, Muscat, Mysore, Nairobi, Naples, Nicosia, Odessa, Osaka, Oslo,
+Ottawa, Palermo, Panama City, Penzance, Peshawar, Prague, Pretoria, Quebec, Quito, Rabat, Reykjavik, Riga, Rotterdam,
+Salzburg, Samarkand, San Francisco, Santiago, Sarajevo, Seoul, Seville, Shanghai, Shiraz, Singapore, Sofia, Srinagar,
+Stockholm, Sydney, Tallinn, Tashkent, Tbilisi, Tehran, Thessaloniki, Timbuktu, Tokyo, Toledo, Toronto, Trieste, Tripoli, Tunis,
+Turin, Ulaanbaatar, Utrecht, Valencia, Valparaiso, Venice, Vienna, Vilnius, Warsaw, Wellington, Winnipeg, Xian, Yangon, York,
+Zagreb, Zanzibar, Zurich

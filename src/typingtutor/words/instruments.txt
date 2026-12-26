@@ -1,0 +1,6 @@
+# Musical instruments
+accordion, alpenhorn, set of bagpipes/sets of bagpipes, balalaika, banjo, bass drum, bassoon, bouzouki, bugle, pair of castanets/pairs of castanets, cello, church organ, clarinet, concertina, cornet,
+cowbell, pair of cymbals/pairs of cymbals, didgeridoo, double bass, dulcimer, flugelhorn, flute, french horn, glockenspiel, gong, guitar, harmonica, harp, harpsichord,
+hurdy-gurdy, kazoo, kettledrum, lute, lyre, mandolin, pair of maracas/pairs of maracas, marimba, oboe, ocarina, set of pan pipes/sets of pan pipes, penny whistle, piano, piccolo, recorder, sarod,
+saxophone, shamisen, sitar, sousaphone, pair of spoons/pairs of spoons, tabla, tambourine, theremin, triangle, trombone, trumpet, tuba, ukulele, viola, violin, vuvuzela, xylophone,
+zither

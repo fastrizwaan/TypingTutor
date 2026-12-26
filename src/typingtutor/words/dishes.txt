@@ -1,0 +1,10 @@
+# Food and drink you cannot count
+apple juice, apricot jam, baba ghanoush, barley water, biryani, black coffee, blancmange, bouillabaisse, brown sauce, butter, buttermilk,
+candyfloss, caviar, chai, cheddar, chowder, chutney, clotted cream, cocoa, cold porridge, coleslaw, cornbread, couscous, cress, curry, custard, daal,
+dandelion tea, elderflower cordial, fizzy water, fondue, fudge, gazpacho, ginger beer, goulash, granola, gravy, green tea, guacamole,
+haggis, halva, honey, horseradish, hot chocolate, hummus, ice cream, jelly, ketchup, kimchi, korma, lasagne, lassi, leftover soup, lemonade, licorice,
+macaroni cheese, malt vinegar, maple syrup, marmalade, marzipan, mashed potato, mint sauce, miso soup, moussaka, muesli, mulligatawny, mustard,
+nettle soup, noodles, nougat, oatmeal, onion gravy, orange squash, paella, paneer, pea soup, peanut butter, peppermint tea, pesto, pickled cabbage,
+popcorn, porridge, prune juice, quince jelly, ratatouille, ravioli, rhubarb, rice pudding, risotto, rose water, salsa, salted caramel, sauerkraut,
+seaweed, semolina, sherbet, sorbet, sourdough, spaghetti, sticky toffee, stilton, sushi, tapioca, tartar sauce, toast, tofu, tomato soup, treacle,
+trifle, turkish delight, turmeric milk, vanilla essence, vegetable stew, warm milk, wasabi, whipped cream, yogurt

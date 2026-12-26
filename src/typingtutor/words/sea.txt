@@ -1,0 +1,8 @@
+# Things that swim
+anchovy, angelfish/angelfish, barnacle, barracuda, beluga, blue whale, carp/carp, catfish/catfish, clam, clownfish/clownfish, cod/cod,
+conger eel, crab, crayfish/crayfish, cuttlefish/cuttlefish, dogfish/dogfish, dolphin, dugong, eel, flounder, flying fish/flying fish, goldfish/goldfish,
+grouper, haddock/haddock, halibut/halibut, hammerhead, hermit crab, herring, humpback, jellyfish/jellyfish, krill/krill, lamprey, limpet,
+lobster, mackerel/mackerel, manatee, manta ray, marlin, minnow, monkfish/monkfish, mussel, narwhal, nautilus, octopus, orca, oyster, perch/perch,
+pike/pike, pilchard, piranha, plaice/plaice, porpoise, prawn, pufferfish/pufferfish, salmon/salmon, sardine, scallop, sea cucumber, sea lion,
+sea otter, sea slug, sea urchin, seahorse, shark, shrimp, sperm whale, starfish/starfish, stickleback, stingray, sturgeon, swordfish/swordfish,
+trout/trout, turbot, turtle, whelk

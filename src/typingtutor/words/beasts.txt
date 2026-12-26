@@ -1,0 +1,12 @@
+# Four legs, mostly
+aardvark, alligator, alpaca, anteater, antelope, armadillo, axolotl, baboon, badger, bandicoot, bat, bear, beaver, bison/bison,
+boa constrictor, buffalo/buffalo, bull, bushbaby, camel, capybara, caracal, caribou/caribou, cat, chameleon, cheetah, chinchilla, chipmunk,
+civet, cobra, cow, coyote, crocodile, dachshund, deer/deer, dingo, dog, donkey, dormouse/dormice, dromedary, echidna, elephant,
+elk/elk, ermine, fennec fox, ferret, fox, frog, gazelle, gecko, genet, gerbil, gibbon, giraffe, goat, gopher, gorilla, greyhound,
+guinea pig, hamster, hare, hedgehog, hippo, horse, hyena, ibex, iguana, impala, jackal, jaguar, jerboa, kangaroo, kinkajou,
+koala, kudu, lemming, lemur, leopard, lion, lizard, llama, lynx, mammoth, mandrill, marmoset, marmot, marten, meerkat, mole,
+mongoose, moose/moose, mountain goat, mouse/mice, mule, musk ox/musk oxen, newt, numbat, ocelot, okapi, opossum, orangutan, otter,
+ox/oxen, panda, pangolin, panther, pig, platypus, polar bear, pony, poodle, porcupine, puma, python, quokka, rabbit, raccoon,
+ram, rat, red panda, reindeer/reindeer, rhinoceros, salamander, sheep/sheep, shrew, skink, skunk, sloth, spaniel, stoat, tapir,
+tarsier, terrapin, tiger, toad, tortoise, vicuna, viper, vole, wallaby, walrus, warthog, water buffalo/water buffalo, weasel, whippet,
+wild boar, wildebeest, wolf/wolves, wolverine, wombat, yak, zebra

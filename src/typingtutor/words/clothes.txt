@@ -1,0 +1,7 @@
+# One garment at a time
+anorak, apron, ascot, balaclava, ball gown, bandana, bathrobe, bathing cap, beret, bikini, blazer, blouse, boiler suit, bonnet, bow tie, bowler hat, breastplate,
+cape, cardigan, chef's hat, cloak, corset, cowboy hat, cravat, crinoline, cummerbund, dinner jacket, dressing gown, duffel coat, dungaree dress, evening gown,
+eyepatch, false moustache, feather boa, fez/fezzes, fur hat, greatcoat, hairnet, hard hat, headscarf/headscarves, helmet, hood, jerkin, jumper, kaftan, kilt, kimono, lab coat,
+leotard, monocle, muffler, neck brace, necktie, nightcap, nightshirt, onesie, overcoat, party hat, pearl necklace, petticoat, pinafore, poncho, pullover, raincoat, robe,
+ruff, sari, sarong, sash, scarf/scarves, shawl, shower cap, silk shirt, smock, sombrero, space helmet, straw hat, string vest, sun hat, swimsuit, tabard, tiara, toga, top hat,
+trench coat, tutu, tweed jacket, uniform, veil, waistcoat, wedding dress, wetsuit, wig, woolly hat

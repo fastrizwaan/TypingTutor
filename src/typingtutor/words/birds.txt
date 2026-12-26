@@ -1,0 +1,9 @@
+# Birds
+albatross, avocet, barn owl, bee-eater, bittern, blackcap, budgerigar, bulbul, bullfinch, bustard, canary, cassowary, chaffinch,
+chicken, cockerel, crane, crossbill, curlew, dipper, dodo, duckling, dunnock, eider, fieldfare, firecrest, flamingo, frigatebird,
+gannet, goldfinch, goose/geese, goshawk, great auk, greenfinch, guillemot, gull, hoopoe, hornbill, hummingbird, ibis, jackdaw,
+jacana, kakapo, kingfisher, kittiwake, kiwi, kookaburra, lapwing, linnet, lorikeet, lyrebird, magpie, marabou, moorhen, myna,
+nightjar, nuthatch, ostrich, owlet, oystercatcher, parakeet, partridge, peacock, pelican, penguin, petrel, pigeon, plover,
+puffin, quail, raven, razorbill, redstart, robin, rooster, secretary bird, shoebill, shrike, siskin, skylark, snipe, sparrow,
+spoonbill, starling, stork, sunbird, swallow, swift, tawny owl, tern, toucan, treecreeper, turkey, turnstone, vulture, wagtail,
+warbler, waxwing, weaverbird, wheatear, woodcock, woodpecker, wren, yellowhammer

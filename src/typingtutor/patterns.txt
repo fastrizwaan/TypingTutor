@@ -1,0 +1,253 @@
+# How Typing Tutor builds sentences. One pattern per line; change, add or delete as you like.
+#
+#   {bird}            a word from words/birds.txt          {bird.many}   birds, geese
+#   {a bird}          with "a" or "an"                     {move.past}   ran, danced
+#   {the bird}        with the, a, our, every, some ...    {move.ing}    running, dancing
+#   {end}             .  or sometimes  !  or  ;            {{ and }}     real curly brackets
+#   {thing.code}      a word joined up for computers: rubber_duck
+#   {num} {date} {big} {year} {time} {price} {percent} {plus} {minus} {product} {quotient}   figures
+#
+# A pattern is only used once you know every key it needs, and it turns up more often
+# when it contains a key you find hard. Start a line with "= " to keep its small letters.
+# Lines with @ give names to one or more word lists.
+
+@ person = people
+@ name = names
+@ town = towns
+@ bird = birds
+@ beast = beasts
+@ swimmer = sea
+@ insect = insects
+@ animal = birds beasts beasts sea insects
+@ creature = people people birds beasts sea insects
+@ plant = plants
+@ food = foods
+@ dish = dishes
+@ instrument = instruments
+@ thing = things
+@ vehicle = vehicles
+@ garment = clothes
+@ object = things things foods instruments vehicles clothes plants
+@ colour = colours
+@ mood = moods
+@ look = looks
+@ manner = manner
+@ move = moves
+@ rest = rests
+@ make = makes
+@ treat = treats
+@ say = says
+@ place = places
+@ by = whereabouts
+@ when = times
+@ day = days
+@ month = months
+@ cry = cries
+@ idea = ideas
+@ flock = flocks
+@ contest = contests
+
+## Little ones
+{the look} {object}{end}
+{the mood} {creature}{end}
+{the creature} {rest.past}{end}
+{the mood} {animal} {move.past}{end}
+{the person} {make.past} {a object}{end}
+{the creature} {treat.past} {the creature}{end}
+{the animal} {make.past} {dish}{end}
+{animal.many} {make} {object.many}{end}
+{mood} {person.many} {rest}{end}
+{idea} {treat.past} {the person}{end}
+{when} {the creature} {rest.past}{end}
+{colour} {animal.many} {move} {manner}{end}
+{the person} is {a mood} {animal}{end}
+{the creature} was {rest.ing} {manner}{end}
+{the flock} of {animal.many} {move.past} {by} the {place}{end}
+{the flock} of {mood} {person.many} {rest.past}{end}
+{dish} and {food.many} for {the animal}{end}
+{the object} and {the object} {rest.past}{end}
+never {make} {a look} {object}{end}
+{name} {make.past} {the thing}{end}
+{name} {rest.past} {when}{end}
+
+## A bit longer
+{the mood} {creature} {move.past} {manner} {by} the {place}{end}
+{the person} taught {the mood} {beast} to {rest} {manner}{end}
+{the creature} left {a look} {object} {by} the {place}{end}
+nobody {treat.past} the {mood} {creature} except {the person}{end}
+{the animal} dreams of {dish} and {a colour} {garment}{end}
+{name} and {the mood} {animal} {make.past} {a look} {vehicle}{end}
+{when} {the person} {make.past} {a colour} {object} {by} the {place}{end}
+the {place} was full of {rest.ing} {animal.many} and {look} {object.many}{end}
+{the bird} in {a colour} {garment} is {a look} {thing}{end}
+{the person} swore that {the creature} had been {make.ing} {the object}{end}
+{idea} is {a look} {thing} in the hands of {a mood} {person}{end}
+{name} prefers {contest} to {idea}{end}
+{the person} keeps {a flock} of {animal.many} {by} the {place}{end}
+there is {a mood} {animal} {rest.ing} {by} the {place}{end}
+{the creature} {move.past} home with {a food} and no {idea}{end}
+{name} won {the look} {object} at {contest}{end}
+{the plant} grew {manner} {by} the {place}{end}
+{the person} plays the {instrument} like {a mood} {animal}{end}
+{a mood} {person} should never {make} {a object} {by} the {place}{end}
+{contest} is popular with {mood} {animal.many} in {town}{end}
+{name} would rather {treat} {a mood} {creature} than {make} {a object}{end}
+{the vehicle} to {town} was full of {rest.ing} {animal.many}{end}
+
+## With commas
+{when}, {the mood} {creature} {move.past} {by} the {place}{end}
+{the creature}, {the creature}, and {the mood} {creature} {rest.past} {manner}{end}
+{the person} packed {a thing}, {a food}, and {num} {look} {object.many}{end}
+{name}, {the person}, {treat.past} {the animal} {manner}{end}
+for {idea}, see {the mood} {person} {by} the {place}{end}
+{mood}, {mood}, and rather {mood}, {the creature} {move.past} on{end}
+if {the animal} {make.s} your {object}, {treat} it {manner}{end}
+{name} ordered {dish}, {dish}, and {a food}, then {rest.past}{end}
+first {the person} {rest.past}, then {the animal} {rest.past}, and soon the whole {place} was {rest.ing}{end}
+{the animal}, being {mood}, refused to {make} the {object}{end}
+on {day}, {name} {make.past} {the look} {object}{end}
+{the person} from {town}, {manner} {rest.ing}, {make.past} {a object}{end}
+wherever {name} goes, {a flock} of {animal.many} {move.s} behind{end}
+
+## Apostrophes
+{name}'s {animal} {make.past} {the person}'s {object}{end}
+don't {make} {a object} while {the creature} is {rest.ing}{end}
+{the person}'s {look} {thing} isn't for {animal.many}{end}
+that's how {the creature} {rest.past} {when}{end}
+you can't {make} {a object} without {idea}{end}
+{name} wasn't {mood}, but {the animal}'s {garment} was{end}
+who's {rest.ing} {by} the {place}? It's only {name}'s {animal}{end}
+
+## Questions
+who {make.past} {the person}'s {object}?
+why was {the creature} {rest.ing} {by} the {place}?
+have you ever seen {a mood} {animal} {make} {a object}?
+does {the animal} really need {a look} {object}?
+is that {a food}, or {a colour} {animal}?
+where did {name} hide the {look} {thing}?
+how many {animal.many} can {rest} in {a vehicle}?
+would you trust {a mood} {person} with your {object}?
+what if {the creature} never {make.s} the {object}?
+
+## Exclamations
+{cry}! {the creature} {make.past} the {object}!
+{cry}! what {a mood} {animal}!
+beware of the {mood} {animal}!
+stop {make.ing} the {object}!
+{cry}, {name}! your {animal} is {rest.ing} again!
+{num} {animal.many}! and all of them {mood}!
+long live {the mood} {person}!
+
+## Speech
+"{cry}!" {say.past} {the mood} {person}{end}
+"never {make} {a object}," {say.past} {name}{end}
+"who {make.past} my {object}?" {say.past} {the creature}{end}
+"{the creature} is {rest.ing}," {say.past} {the person} {manner}{end}
+"I would like {a food} and {dish}," {say.past} {the animal}{end}
+"{idea} is everything," {say.past} {name}, {rest.ing}{end}
+{the animal} {say.past}, "that is my {object}!"
+
+## Dashes and hyphens
+{the creature} {move.past} off - {manner} - with {a object}{end}
+{name} has one weakness - {dish}{end}
+{the person} - now {mood} - {rest.past} {by} the {place}{end}
+wanted - {a mood} {animal} who can {make} {a object}{end}
+only one thing frightens {the person} - {idea}{end}
+
+## Colons
+notice: no {rest.ing} {by} the {place}{end}
+today's menu: {dish}, {food.many}, and {dish}{end}
+for sale: {a look} {object}, one careful {person}{end}
+the rules of {contest}: no {rest.ing}, no {animal.many}{end}
+lost: {a mood} {animal}; answers to {name}{end}
+
+## Round brackets
+{name} lost the {look} {object} :(
+no more {dish} :(
+{the creature} (still {mood}) {make.past} {the object}{end}
+{name} brought {dish} (again){end}
+{the person} (aged {num}) {rest.past} {manner}{end}
+enter {a mood} {person} (with {a object}){end}
+the {place} is closed ({manner}){end}
+
+## Figures
+{num} {mood} {animal.many} {move.past} {by} the {place}{end}
+{num} {food.many} for {num} {person.many}{end}
+the {place} was built in {year} by {animal.many}{end}
+{the vehicle} leaves at {time}{end}
+wake {the person} at {time} with {dish}{end}
+in {year} {the person} {make.past} {num} {object.many}{end}
+{name} lives at {num} {place} road in {town}{end}
+on {date} {month} {year}, {the animal} {rest.past}{end}
+{the person} counted {big} {animal.many} {by} the {place}{end}
+room {num} is for {rest.ing} only{end}
+
+## Money and percentages
+{a look} {object} costs ${price}{end}
+{name} paid ${price} for {num} {food.many}{end}
+who spent ${price} on {dish}?
+only ${price}! {a colour} {garment} for any {animal}!
+{percent}% of {animal.many} {rest.past} {when}{end}
+{the person} is {percent}% {idea}{end}
+{percent}% off {look} {object.many} on {day}{end}
+{name} gave {percent}% to {the animal}{end}
+
+## And, plus, at, stars, sums
+{name} & {name} sell {look} {object.many}{end}
+{dish} & {food.many} at the {place}{end}
+{person} & {animal}, {contest} champions{end}
+"{animal} & {person}" is {a mood} play{end}
+{plus} {animal.many}{end}
+{plus}, said {the person} {manner}{end}
+{a person} + {a object} = {idea}{end}
+{idea} + {dish} = {a mood} {person}{end}
+{minus}, sighed {the creature}{end}
+{food} = {price} x {num}{end}
+{product} {animal.many}{end}
+{product}, unless {the animal} is counting{end}
+* {dish} * {food.many} * {dish}
+{look} {object.many}* (*batteries not included){end}
+{quotient} {food.many} each{end}
+{person}/{person} wanted in {town}{end}
+monday/tuesday: {contest} with {name}{end}
+{food}/{dish}/{idea}: pick any two{end}
+
+## Computers and codes
+flat #{num}: {mood} {animal.many}{end}
+= #{animal.code} #{idea.code} #{contest.code}
+prize #{num} is {a look} {object}{end}
+write to {animal.code}@{idea.code}.org about the {object}{end}
+= {name.code}@{beast.code}.com: "{cry}!"
+{num} {food.many} @ ${price} each{end}
+= rename {animal.code}_{num}.txt {idea.code}_{num}.txt
+the password is {animal.code}_{dish.code}_{num}{end}
+= my_{animal.code} = new_{person.code};
+if {food.many} < {num}, {make} more {dish}{end}
+{name} < {the mood} {animal} < {name}'s aunt{end}
+{num} < {big}, or so says {the person}{end}
+{idea} > {idea}{end}
+file > {make} > {object}{end}
+one {thing} > {num} {animal.many}{end}
+<b>{cry}!</b> <i>{the animal} {rest.past}</i>
+= {animal.code}[{num}] = "{mood}";
+{name} [sic] {rest.past} {manner}{end}
+[{rest.s}] {cry}! [exit, {rest.ing}]
+[ ] {make} the {object} [x] {treat} the {person}
+{{ {animal}: {num}, {animal}: {num} }}
+= set = {{{food}, {thing}, {idea}}}
+{{{idea}}} is an empty set{end}
+2^{num} {animal.many} is too many{end}
+{idea}^2 = {idea}{end}
+^ this {animal} is {mood} ^
+~{num} {animal.many}, give or take{end}
+~ {idea} ~ {idea} ~ {idea} ~
+= cd ~/{animal.code}/{idea.code}
+run `{make.code} {thing.code}` at your peril{end}
+type `{idea}` and hope{end}
+`{animal}` is not a command{end}
+= cat {dish.code}.txt | sort | uniq
+= {animal} | {food} | {num}
+= yes | no | {idea}
+= C:\{animal.code}\{idea.code}\{num}.doc
+\{idea} \o/ {cry}! \o/
+= {person.code}\{animal.code}\{thing.code}

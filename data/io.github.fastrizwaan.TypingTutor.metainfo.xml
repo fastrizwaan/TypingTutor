@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.fastrizwaan.TypingTutor</id>
+  <name>Typing Tutor</name>
+  <summary>Learn to type with freshly invented sentences</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.fastrizwaan"><name>fastrizwaan</name></developer>
+  <description>
+    <p>Typing Tutor teaches touch typing one key at a time. Its sentences are made up as you go, from the
+    keys you already know, and the keys you find hard turn up more often.</p>
+    <ul>
+      <li>Lessons that follow your own pace, from four keys to the whole keyboard</li>
+      <li>Tests, short stories and a report for every key</li>
+      <li>Number pad lessons</li>
+      <li>Moth Watch, a game of words and lamps</li>
+      <li>Separate progress for everyone who shares the computer</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.fastrizwaan.TypingTutor.desktop</launchable>
+  <url type="homepage">https://github.com/fastrizwaan/TypingTutor</url>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1" date="2026-12-26"/></releases>
+</component>

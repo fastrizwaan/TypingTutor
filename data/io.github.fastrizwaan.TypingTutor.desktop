@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Typing Tutor
+Comment=Learn to type with sentences nobody has ever written before
+Exec=typingtutor
+Icon=io.github.fastrizwaan.TypingTutor
+Categories=Education;GTK;
+Keywords=typing;keyboard;practice;learn;

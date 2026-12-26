@@ -1,0 +1,27 @@
+id: io.github.fastrizwaan.TypingTutor
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: typingtutor
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --socket=pulseaudio
+modules:
+  - name: typingtutor
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-deps --no-build-isolation --no-index --prefix=${FLATPAK_DEST} .
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .git
+          - build
+          - dist
+          - tests
+          - extras
+          - flatpak
+          - TypingTutor.flatpak

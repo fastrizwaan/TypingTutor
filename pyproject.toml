@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "TypingTutor"
+description = "A typing tutor for GNOME that makes up its sentences as it goes"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "fastrizwaan" }]
+requires-python = ">=3.10"
+dependencies = ["PyGObject"]
+keywords = ["typing", "keyboard", "practice", "gtk", "gnome"]
+classifiers = [
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: Education",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Education",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/fastrizwaan/TypingTutor"
+Issues = "https://github.com/fastrizwaan/TypingTutor/issues"
+
+[project.scripts]
+typingtutor = "typingtutor.__main__:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+packages = ["typingtutor", "typingtutor.stories", "typingtutor.words"]
+
+[tool.setuptools.package-data]
+"*" = ["*.txt"]
+
+[tool.setuptools.data-files]
+"share/applications" = ["data/io.github.fastrizwaan.TypingTutor.desktop"]
+"share/metainfo" = ["data/io.github.fastrizwaan.TypingTutor.metainfo.xml"]
+"share/icons/hicolor/scalable/apps" = ["data/icons/hicolor/scalable/apps/io.github.fastrizwaan.TypingTutor.svg"]
+
+[tool.setuptools.dynamic]
+version = { attr = "typingtutor.VERSION" }
