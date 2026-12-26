@@ -580,10 +580,15 @@ class Window(Adw.ApplicationWindow):
         c = self.course
         page, looks = Adw.PreferencesPage(), Adw.PreferencesPage()
         stack = Gtk.Stack(css_classes=["paged"], vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE)
-        stack.add_titled(page, "practice", "Practice")
-        stack.add_titled(looks, "appearance", "Appearance")
+        switcher, first = Gtk.Box(halign=Gtk.Align.CENTER, css_classes=["linked", "pages"]), None
+        for child, label in ((page, "Practice"), (looks, "Appearance")):
+            stack.add_child(child)
+            b = Gtk.ToggleButton(label=label, group=first, active=not first, width_request=130)
+            b.connect("toggled", lambda b, child=child: b.get_active() and stack.set_visible_child(child))
+            switcher.append(b)
+            first = first or b
         both = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        both.append(Gtk.StackSwitcher(stack=stack, halign=Gtk.Align.CENTER, css_classes=["pages"]))
+        both.append(switcher)
         both.append(stack)
         entry = Adw.EntryRow(title="Name", text=c.name, show_apply_button=True)
 

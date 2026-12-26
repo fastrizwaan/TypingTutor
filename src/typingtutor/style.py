@@ -143,6 +143,8 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 .page-title { margin: 10px 14px 4px; }
 .brand { font-weight: bold; }
 
+.pages > button:checked { background-color: %(fill)s; color: #ffffff; }
+
 /* The keyboard map: filled, outlined or plain, so that it does not rest on colour alone. */
 .mapkey { border-radius: 6px; border: 1px solid transparent; background: none; box-shadow: none; }
 button.mapkey {
