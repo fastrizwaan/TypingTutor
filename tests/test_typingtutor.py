@@ -290,12 +290,13 @@ class Lessons(unittest.TestCase):
 
     def test_save_and_restore(self):
         c = fresh()
-        c.name, c.goal, c.double_space = "Zara", 45, True
+        c.name, c.goal, c.double_space, c.flush = "Zara", 45, True, True
         c.go_to(KEYS[:30])
         Typist().copy(Run(["jam zoo jam"], c))
         c.save(); c.save()
         d = Course(c.path)
         self.assertEqual((d.name, d.goal, d.met, d.shift, d.double_space), ("Zara", 45, KEYS[:30], True, True))
+        self.assertTrue(d.flush)
         self.assertEqual(d.history.rows, c.session.rows)
         self.assertEqual(d.key("j").presses, c.key("j").presses)
         self.assertEqual(d.session.rows, {})

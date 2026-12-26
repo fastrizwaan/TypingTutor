@@ -249,7 +249,7 @@ class Window(Adw.ApplicationWindow):
             self._named(name)                  # the very first student
         elif name:
             c = Course()
-            c.name, c.theme = name, self.course.theme
+            c.name, c.theme, c.flush = name, self.course.theme, self.course.flush
             c.save()
             self.switch_to(c.path)
 
@@ -368,6 +368,7 @@ class Window(Adw.ApplicationWindow):
     def refresh(self):
         c, known = self.course, self.course.known()
         style.apply(c.theme)
+        (self.add_css_class if c.flush else self.remove_css_class)("flush")
         self.avatar.set_text(c.name)
         self.name_label.set_text(c.name or "Hello")
         self.go.set_label("Next Lesson" if c.started else "Begin")
@@ -534,6 +535,8 @@ class Window(Adw.ApplicationWindow):
             return r
         group(page, entry, title="Student")
         group(page, self._themes(), title="Theme")
+        group(page, switch("Page to the edges", "With a line beside the sidebar, instead of a rounded page in a frame",
+                           "flush"), title="Layout")
         group(page,
               spin("Speed goal", "Words per minute", "goal", 10, 150, 5),
               spin("Drills in a lesson", "", "drills", 1, 40, 1),
