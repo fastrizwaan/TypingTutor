@@ -23,9 +23,9 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - A report with your speed and accuracy, overall and for every key.
 - Separate progress for everyone who shares the computer.
 
-**Moth Watch**
-- A game in which moths carry words towards your lamps, and typing a word sends its moth home.
-- Longer words are worth much more, and typing without slips builds up a bonus.
+**Letter Invaders**
+- An arcade typing game where you type falling words before they hit the ground, dodging fast Boomlets and catching Word Ships.
+- Scoring builds with each letter (10, 20, 30, … points), Boomlets earn 50 points, Word Ships count double, and every typo costs 10 points.
 
 **Preferences**
 - Your speed goal, and the number and length of drills.
