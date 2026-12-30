@@ -10,6 +10,7 @@ from gi.repository import Adw, Gdk, Gtk
 # frame: the window, top and bottom, and its text. panel: the page set into it.
 # accent: marks and coloured text. fill, fill2: buttons, which carry white text.
 THEMES = {
+    "system": dict(name="Follow System"),          # the rest is filled in by _follow()
     "midnight": dict(name="Midnight", dark=True, frame="#2f3a66", frame2="#26305a", frame_fg="#dfe6fb",
                      panel="#171d33", fg="#e8ecfa", card="#212945",
                      accent="#8ab4ff", fill="#4a66e0", fill2="#4a66e0"),
@@ -51,7 +52,7 @@ THEMES = {
                        panel="#222226", fg="#ffffff", card="#343437",
                        accent="#81d0ff", fill="#3584e4", fill2="#3584e4"),
 }
-DEFAULT = "midnight"
+DEFAULT = "system"
 
 CSS = """
 :root {
@@ -95,17 +96,17 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
   background-color: %(panel)s;
 }
 /* They can take the sidebar's colour instead; then what lies on it takes the page's. */
-.main-window.deep .content-panel:not(.beside):not(.start) {
+.main-window.deep .content-panel:not(.beside) {
   --accent-color: %(frame_fg)s;
   --headerbar-fg-color: %(frame_fg)s;
   color: %(frame_fg)s;
   background: none;
 }
-.main-window.deep .content-panel:not(.beside):not(.start) button.pill.suggested-action {
+.main-window.deep .content-panel:not(.beside) button.pill.suggested-action {
   color: %(deep_text)s;
   background: %(deep_button)s;
 }
-.main-window.deep .content-panel:not(.beside):not(.start) .dim-label { opacity: .85; }
+.main-window.deep .content-panel:not(.beside) .dim-label { opacity: .85; }
 .main-window.deep .key-chart {
   padding: 12px;
   border-radius: 12px;
@@ -158,12 +159,10 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 }
 .main-window.flush .side-list > row { margin: 2px 10px; border-radius: 10px; }
 .main-window.flush .side-list > row.apart { margin-top: 26px; }
-/* On starting: a panel in the middle of the window. */
-.content-panel.start { padding: 28px; border-radius: 18px; }
-.main-window.narrow .content-panel.start { padding: 18px; }
 .people > row:selected { background-color: color-mix(in srgb, %(accent)s 22%%, %(card)s); color: %(fg)s; }
 .page-title { margin: 10px 14px 4px; }
 .brand { font-weight: bold; }
+.me > button { padding: 3px 8px 3px 4px; border-radius: 99px; color: %(frame_fg)s; }
 
 .pages > button:checked { background-color: %(fill)s; color: #ffffff; }
 
@@ -190,26 +189,63 @@ button.theme { padding: 8px; }
 button.theme:checked { box-shadow: inset 0 0 0 2px %(accent)s; }
 """
 
+_provider = _chosen = _shown = None
+_watchers = []
+
+
+def _follow():
+    """Make the system's theme one of GNOME's two, in the desktop's accent colour."""
+    m = Adw.StyleManager.get_default()
+    dark, accent = m.get_dark(), m.get_accent_color()
+    to_hex = lambda c: "#%02x%02x%02x" % tuple(round(255 * v) for v in (c.red, c.green, c.blue))
+    fill = to_hex(accent.to_rgba())
+    THEMES["system"].update(THEMES["gnome-dark" if dark else "gnome-light"], name="Follow System",
+                            accent=to_hex(accent.to_standalone_rgba(dark)), fill=fill, fill2=fill)
+
+
+def _system_changed(*_a):
+    if _chosen == "system":
+        apply(_chosen)
+        for changed in _watchers:
+            changed()
+
+
+def watch(changed):
+    """Call changed() whenever the desktop's colours change and the app is following them."""
+    _watchers.append(changed)
+
+
+THEMES["system"].update(THEMES["gnome-light"], name="Follow System")       # until there is a display to ask
 current = THEMES[DEFAULT]
-_provider = None
+
+
+def known(name):
+    """That name, if there is such a theme, or else the default one's."""
+    return name if isinstance(name, str) and name in THEMES else DEFAULT
 
 
 def apply(name):
-    """Dress every window in the theme of that name, or the first one if there is none."""
-    global current, _provider
-    theme = THEMES.get(name) if isinstance(name, str) else None
-    theme = theme or THEMES[DEFAULT]
-    if _provider and theme is current:
+    """Dress every window in the theme of that name, or the default one if there is none."""
+    global current, _provider, _chosen, _shown
+    _chosen = known(name)
+    current = theme = THEMES[_chosen]
+    manager = Adw.StyleManager.get_default()
+    if _chosen == "system":
+        manager.set_color_scheme(Adw.ColorScheme.DEFAULT)      # first, or it would tell what was forced before
+        _follow()
+    else:
+        manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK if theme["dark"] else Adw.ColorScheme.FORCE_LIGHT)
+    if _shown == theme:
         return
-    current = theme
+    _shown = dict(theme)
     if not _provider:
+        manager.connect("notify::dark", _system_changed)
+        manager.connect("notify::accent-color", _system_changed)
         _provider = Gtk.CssProvider()
         _provider.connect("parsing-error", lambda _p, where, error: print(
             f"style.py: line {where.get_start_location().lines + 1}: {error.message}", file=sys.stderr))
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), _provider,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    Adw.StyleManager.get_default().set_color_scheme(
-        Adw.ColorScheme.FORCE_DARK if theme["dark"] else Adw.ColorScheme.FORCE_LIGHT)
     # on a strong colour the usual button would not stand out, so there it is pale
     strong = theme["frame_fg"] == "#ffffff"
     _provider.load_from_string(CSS % dict(theme, deep_button=theme["panel" if strong else "fill"],

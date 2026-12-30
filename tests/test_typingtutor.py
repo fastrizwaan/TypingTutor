@@ -554,5 +554,14 @@ class Game(unittest.TestCase):
             self.assertLess(len(wrap(text, 64)), 14)
 
 
+class Themes(unittest.TestCase):
+    def test_new_students_follow_the_system_and_others_keep_their_theme(self):
+        c = fresh()
+        self.assertEqual(c.theme, "system")
+        c.theme = "midnight"
+        c.save()
+        self.assertEqual(Course(c.path).theme, "midnight")
+
+
 if __name__ == "__main__":
     unittest.main()

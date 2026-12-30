@@ -3,7 +3,7 @@ Typing Tutor teaches you to type without looking at the keyboard. It begins with
 Sit up, rest your fingers lightly on the home row, and look at the screen. Slow and right is better than quick and wrong; speed arrives by itself.
 
 # Courses
-On starting, choose your name, or add a new one. Then choose a course; the app remembers it for next time, and you can change it on the Course page whenever you like.
+On starting, choose your name, or add a new one. The Welcome page then shows your course and how you are doing; to change to another student, press your picture at the top of the sidebar or, in a small window, choose Change Student in the menu. Next, choose a course; the app remembers it for next time, and you can change it on the Course page whenever you like.
 Touch Typing teaches the letters and common marks, a few keys in each lesson. Speed Building is for those who know the letters. The extra courses have numbers, special marks, the number pad and stories. Lessons in these are made of short exercises, and a tick shows what you have finished. You can do them in any order.
 At Your Own Pace has no list of lessons. It decides what comes next from how you type, as described below.
 

@@ -14,7 +14,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 **Courses**
 - Touch Typing, thirteen lessons from the home row to the apostrophe; Speed Building, six lessons on each pair of fingers and everyday words; and extra courses for numbers, special marks, the number pad and stories.
 - Every lesson is a few short exercises: new keys, a key drill, words and a text. Ticks show what you have finished, and your course is remembered.
-- Choose your name on starting, or add a new student.
+- Choose your name on starting, or add a new student. The Welcome page then shows your course and how it is going. To change to another student, press your picture at the top of the sidebar.
 
 **Lessons at your own pace**
 - One key at a time, from four keys to the whole keyboard. A new key arrives when the last one feels settled.
@@ -34,7 +34,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - Scoring builds with each letter (10, 20, 30, … points), Boomlets earn 50 points, Word Ships count double, and every typo costs 10 points.
 
 **Preferences**
-- A choice of twelve themes, dark and light, including GNOME's own colours, and of two layouts: a page set into the window, or one that reaches its edges. The sidebar can be on either side, and lessons can take its colour.
+- A choice of twelve themes, dark and light, including GNOME's own colours, or one that follows the system's light or dark style and accent colour, and of two layouts: a page set into the window, or one that reaches its edges. The sidebar can be on either side, and lessons can take its colour.
 - Your speed goal, and the number and length of drills.
 - Harder keys, off until you want them: brackets, double quotes, money signs and programming symbols.
 - Sound, two spaces after a sentence, and whether the keyboard is always shown.

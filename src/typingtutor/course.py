@@ -143,7 +143,7 @@ class Course:
         self.load()
 
     def reset(self):
-        self.theme = getattr(self, "theme", "midnight")     # a matter of taste, not progress
+        self.theme = getattr(self, "theme", "system")     # a matter of taste, not progress
         self.flush = getattr(self, "flush", False)          # the page reaches the window's edges
         self.sidebar_left = getattr(self, "sidebar_left", False)
         self.deep = getattr(self, "deep", False)            # lessons on the sidebar's colour

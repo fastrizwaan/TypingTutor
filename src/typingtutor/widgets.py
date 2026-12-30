@@ -229,12 +229,12 @@ class KeyboardChart(Gtk.Widget):
 
 
 class ThemePreview(Gtk.Widget):
-    """A small picture of the window in some theme."""
+    """A small picture of the window in some theme, or in two, with half of each."""
     __gtype_name__ = "ThemePreview"
 
-    def __init__(self, theme):
+    def __init__(self, *themes):
         super().__init__()
-        self.theme, self.flush, self.left = theme, False, False
+        self.themes, self.flush, self.left = themes, False, False
 
     def set_layout(self, flush, left):
         self.flush, self.left = flush, left
@@ -245,7 +245,14 @@ class ThemePreview(Gtk.Widget):
         return n, n, -1, -1
 
     def do_snapshot(self, snap):
-        t, w, h = self.theme, self.get_width(), self.get_height()
+        w, h = self.get_width(), self.get_height()
+        part = w / len(self.themes)
+        for i, theme in enumerate(self.themes):
+            snap.push_clip(Graphene.Rect().init(i * part, 0, part, h))
+            self._draw(snap, theme, w, h)
+            snap.pop()
+
+    def _draw(self, snap, t, w, h):
         side = lambda x, wide: w - x - wide if self.left else x     # the same place, for either sidebar
         fill_round(snap, 0, 0, w, h, 8, rgba(t["frame"]))
         if self.flush:

@@ -1,5 +1,4 @@
 """The main window: home, lessons, tests, report, game and preferences."""
-import datetime
 import sys
 from pathlib import Path
 
@@ -15,7 +14,7 @@ from .game import GamePage
 from .pages import (HERE, ExercisePage, KeypadPage, LessonPage, OneKeyPage, PlacementPage, TestPage, key_name,
                     lesson_title, simpler, stories)
 from .sound import Speaker
-from .welcome import NewStudentPage, StartPage, StudentsPage
+from .welcome import NewStudentPage, StudentsPage, after_painting
 from .widgets import KeyGraph, KeyMap, MapLegend, TestGraph, ThemePreview, legend
 
 WEBSITE = "https://github.com/fastrizwaan/TypingTutor"
@@ -95,7 +94,8 @@ class Window(Adw.ApplicationWindow):
         self.course = course
         self.entered = False                       # until somebody says who they are, there is nothing to save
         self.previews = []
-        style.apply(course.theme)
+        style.apply(self._theme())
+        style.watch(self._recolour)
         self.speaker = Speaker(lambda: self.course.sound, self.error_bell)
         self.nav = Adw.NavigationView()
         self.nav.connect("pushed", lambda _n: self.speaker.hush())
@@ -125,13 +125,14 @@ class Window(Adw.ApplicationWindow):
         self.heading = Gtk.Label(css_classes=["title-1", "page-title"], visible=False)     # the sidebar says it
         header.pack_start(self.heading)
         menu = Gio.Menu()
+        menu.append("Change Student…", "app.students")
         for name, label, _icon in self.MORE:
             menu.append(label, f"app.{name}")
         more = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
                               tooltip_text="Main Menu", visible=False)
         header.pack_end(more)
         view.add_top_bar(header)
-        bar = Adw.ViewSwitcherBar(stack=self.tabs)
+        bar = self.bar = Adw.ViewSwitcherBar(stack=self.tabs)
         view.add_bottom_bar(bar)
         split = Adw.OverlaySplitView(content=view, sidebar=self._sidebar(), sidebar_position=Gtk.PackType.END,
                                      min_sidebar_width=190, max_sidebar_width=220, enable_show_gesture=False,
@@ -168,9 +169,47 @@ class Window(Adw.ApplicationWindow):
         brand.append(Gtk.Image(icon_name=APP_ID, pixel_size=32))
         brand.append(Gtk.Label(label=NAME, css_classes=["brand"]))
         side = Adw.ToolbarView(css_classes=["side"], content=Gtk.ScrolledWindow(child=self.side, hscrollbar_policy=Gtk.PolicyType.NEVER))
-        side.add_top_bar(Adw.HeaderBar(title_widget=Gtk.Box()))
+        # above the tabs: the student's picture, with a menu to change to another
+        self.me_avatar = Adw.Avatar(size=28, show_initials=True)
+        me = Gtk.Box(spacing=6)
+        me.append(self.me_avatar)
+        me.append(Gtk.Image(icon_name="pan-down-symbolic"))
+        self.me = Gtk.MenuButton(child=me, css_classes=["flat", "me"], valign=Gtk.Align.CENTER)
+        self.me.set_create_popup_func(lambda b: b.set_menu_model(self._student_menu()))
+        header = Adw.HeaderBar(title_widget=Gtk.Box())
+        header.pack_start(self.me)
+        side.add_top_bar(header)
         side.add_bottom_bar(brand)
         return side
+
+    def _theme(self):
+        """The student's theme; until somebody says who they are, the system's."""
+        return self.course.theme if self.entered else "system"
+
+    def _recolour(self):
+        """The desktop has turned dark or light, or changed its accent colour."""
+        self._arrange()
+
+        def redraw(w):                             # some widgets paint themselves
+            w.queue_draw()
+            child = w.get_first_child()
+            while child:
+                redraw(child)
+                child = child.get_next_sibling()
+        redraw(self)
+
+    def _student_menu(self):
+        """The others who were here lately, somebody new, and the page with everybody."""
+        menu, others, more = Gio.Menu(), Gio.Menu(), Gio.Menu()
+        for s in [s for s in students() if s["path"] != self.course.path][:6]:
+            item = Gio.MenuItem.new((s["name"] or "No name").replace("_", "__"), None)
+            item.set_action_and_target_value("app.switch-student", GLib.Variant("s", str(s["path"])))
+            others.append_item(item)
+        more.append("New Student…", "app.new-student")
+        more.append("All Students…", "app.students")
+        menu.append_section("Change to", others) if others.get_n_items() else None
+        menu.append_section(None, more)
+        return menu
 
     def _arrange(self):
         """Lay the window out as the student likes it."""
@@ -195,6 +234,8 @@ class Window(Adw.ApplicationWindow):
         self.tab = name
         if name in self.extras:                    # made afresh, to show things as they are now
             self.tabs.get_visible_child().set_child(self.extras[name]())
+        elif name == "home" and self.entered:
+            self.home.set_child(self.overview)
         self.side.select_row(self.side_rows[name])
         self.heading.set_label(self.tabs.get_page(self.tabs.get_visible_child()).get_title())
 
@@ -208,8 +249,8 @@ class Window(Adw.ApplicationWindow):
         if self.nav.get_visible_page() is self.root:
             self.tabs.set_visible_child_name(name)
             return
-        if self.get_visible_dialog() or name == "preferences" and isinstance(self.nav.get_visible_page(), StartPage):
-            return                                 # nobody has said yet whose preferences they would be
+        if self.get_visible_dialog():
+            return
         dialog = Adw.Dialog(title=self.tabs.get_page(self.tabs.get_child_by_name(name)).get_title(),
                             content_width=620, content_height=600)
         view = Adw.ToolbarView(content=self.extras[name]())
@@ -226,13 +267,41 @@ class Window(Adw.ApplicationWindow):
 
     # -- students -------------------------------------------------------------
     def ask_who(self):
-        """The first thing seen: a list of students, or a welcome if there are none."""
-        self.nav.replace([self.root, StudentsPage(self) if students() else NewStudentPage(self, False)])
+        """The first thing seen, and where to change to another student."""
+        self._unlock()
+        self.tabs.set_visible_child_name("home")
+        self.home.set_child(StudentsPage(self) if students() else NewStudentPage(self))
+        self.home.get_child().ask()
+
+    def ask_name(self):
+        """The same page, for somebody new."""
+        back = self.ask_who if isinstance(self.home.get_child(), StudentsPage) else self.show_overview
+        self.tabs.set_visible_child_name("home")
+        page = NewStudentPage(self, back)
+        self.home.set_child(page)
+        page.ask()
+
+    def show_overview(self):
+        """The Welcome page of the student who is here."""
+        self.tabs.set_visible_child_name("home")
+        self.home.set_child(self.overview)
+        after_painting(self.go, self.go.grab_focus)
+
+    def _unlock(self):
+        """Until somebody says who they are, only what belongs to nobody can be opened."""
+        for name, r in self.side_rows.items():
+            r.set_sensitive(self.entered or name in ("home", "help", "about"))
+            if name != "home" and name not in self.extras:            # in the bar at the bottom
+                self.tabs.get_page(self.tabs.get_child_by_name(name)).set_visible(self.entered)
+        self.me.set_visible(self.entered)
+        self.bar.set_stack(None)                   # it only counts the pages, to see if it is needed, when given them
+        self.bar.set_stack(self.tabs)
+        self.get_application().lookup_action("preferences").set_enabled(self.entered)
 
     def _blank(self):
         """A course for someone new, which looks as the window does now."""
         c, old = Course(), self.course
-        c.theme, c.flush, c.sidebar_left, c.deep = old.theme, old.flush, old.sidebar_left, old.deep
+        c.theme, c.flush, c.sidebar_left, c.deep = self._theme(), old.flush, old.sidebar_left, old.deep
         return c
 
     def add_student(self, name):
@@ -244,7 +313,7 @@ class Window(Adw.ApplicationWindow):
         self._enter(self.course if path == self.course.path else Course(path))
 
     def _enter(self, course):
-        """Begin with this student: at the lessons of their course, or at the choice of one."""
+        """Begin with this student, showing how far they are."""
         if course is not self.course:
             if self.entered:
                 self.course.save()
@@ -253,10 +322,9 @@ class Window(Adw.ApplicationWindow):
         self.entered = True
         course.save()                              # now the latest, so first next time
         self.place = ("course",)
+        self._unlock()
         self.refresh()
-        self.tabs.set_visible_child_name("lessons")
-        self.nav.pop_to_page(self.root)
-        self._focus_study()
+        self.show_overview()
 
     def remove_student(self, s, then):
         ask = Adw.AlertDialog(heading=f"Remove {s['name'] or 'this student'}?",
@@ -269,14 +337,17 @@ class Window(Adw.ApplicationWindow):
             if answer == "yes":
                 s["path"].unlink(missing_ok=True)
                 if s["path"] == self.course.path:          # or closing the window would bring them back
-                    self.course = self._blank()
+                    self.course, self.entered = self._blank(), False
+                    self._unlock()
+                    self.refresh()
                 then()
         ask.connect("response", done)
         ask.present(self)
 
     # -- tabs -----------------------------------------------------------------
     def _home(self):
-        page = Adw.PreferencesPage()
+        """The overview of a student or, before there is one, the question who it is: see ask_who()."""
+        page = self.overview = Adw.PreferencesPage()
         self.avatar = Adw.Avatar(size=64, show_initials=True)
         self.name_label = Gtk.Label(css_classes=["title-1"], xalign=0, hexpand=True, wrap=True,
                                     wrap_mode=Pango.WrapMode.WORD_CHAR)
@@ -293,16 +364,30 @@ class Window(Adw.ApplicationWindow):
         self.top.append(who)
         self.top.append(self.go)
         group(page, self.top)
+
+        def study(*place):
+            self.tabs.set_visible_child_name("lessons")
+            self.show_study(*place)
+
+        def progress_row(action):
+            r, bar = Adw.ActionRow(activatable=True), Gtk.LevelBar(valign=Gtk.Align.CENTER, width_request=160)
+            r.add_suffix(bar)
+            r.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            r.connect("activated", lambda _r: action())
+            return r, bar
+        self.course_row, self.course_bar = progress_row(lambda: study("course"))
+        self.now_row, self.now_bar = progress_row(lambda: study("lesson", self.now))
+        self.other_row = row("Choose a course", "", lambda: study("choose"))
+        group(page, self.course_row, self.now_row, self.other_row, title="Your course")
         self.level_row = Adw.ActionRow(title="Keys you know", activatable=True, tooltip_text="See them on the keyboard")
-        self.level_row.connect("activated", lambda _r: (self.tabs.set_visible_child_name("lessons"), self.show_study("pace")))
+        self.level_row.connect("activated", lambda _r: study("pace"))
         self.level_bar = Gtk.LevelBar(valign=Gtk.Align.CENTER, width_request=160)
         self.level_row.add_suffix(self.level_bar)
         self.level_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         self.home_rows = {n: value_row(n) for n in ("Speed", "Accuracy", "Latest test", "Best Letter Invaders")}
         group(page, self.level_row, *(r for r, _l in self.home_rows.values()), title="How it is going")
-        self.student_list = boxed_list()
-        group(page, self.student_list, title="Students")
-        return page
+        self.home = Adw.Bin()
+        return self.home
 
     def _lessons(self):
         """The choice of courses, the lessons of one, or the exercises of a lesson: see show_study()."""
@@ -548,9 +633,13 @@ class Window(Adw.ApplicationWindow):
 
     def refresh(self):
         c, known = self.course, self.course.known()
-        style.apply(c.theme)
+        style.apply(self._theme())
         self._arrange()
         self.avatar.set_text(c.name)
+        self.me_avatar.set_text(c.name)
+        about = f"{c.name or 'No name'}: change student"
+        self.me.set_tooltip_text(about)
+        self.me.update_property([Gtk.AccessibleProperty.LABEL], [about])
         self.name_label.set_text(c.name or "Hello")
         self.go.set_label("Continue" if c.course_id else "Choose a Course")
         self.next_label.set_text(self._next_words())
@@ -583,10 +672,36 @@ class Window(Adw.ApplicationWindow):
         for name, value in (("Speed", speed), ("Accuracy", right),
                             ("Keys at your goal", f"{c.at_goal()} of {len(known)}")):
             self.report_rows[name][1].set_text(value)
+        self._show_course()
         self._show_study()
-        self._show_students()
         self._show_tests()
         self._show_scores()
+
+    def _show_course(self):
+        """On the Welcome page: the chosen course, the lesson the student is at, and the other courses begun."""
+        c, info = self.course, courses.COURSES.get(self.course.course_id)
+        self.course_row.set_visible(bool(info))
+        todo = info and courses.next_exercise(c, info)
+        self.now_row.set_visible(bool(todo))
+        if info:
+            self.course_row.set_title(GLib.markup_escape_text(info.title))
+            self.course_row.set_subtitle(self._how_far(info))
+            done, total = courses.progress(c, info)
+            self.course_bar.set_visible(total > 0)     # at one's own pace, "Keys you know" says it
+            self.course_bar.set_max_value(total or 1)
+            self.course_bar.set_value(done)
+        if todo:
+            self.now = lesson = todo[0]
+            done = sum(courses.step_done(c, info, lesson, s) for s in lesson.steps)
+            self.now_row.set_title(GLib.markup_escape_text(
+                f"Lesson {info.lessons.index(lesson) + 1}, {lesson_title(info, lesson)}"))
+            self.now_row.set_subtitle(f"{done} of {len(lesson.steps)} exercises finished")
+            self.now_bar.set_max_value(len(lesson.steps))
+            self.now_bar.set_value(done)
+        others = [i.title for i in courses.COURSES.values() if i is not info and c.finished.get(i.id)]
+        self.other_row.set_title("Change course" if info else "Choose a course")
+        self.other_row.set_subtitle(GLib.markup_escape_text(
+            f"Also begun: {', '.join(others)}" if others else "Touch typing, speed, numbers, stories and more"))
 
     def _next_words(self):
         """What comes next in the chosen course."""
@@ -620,28 +735,6 @@ class Window(Adw.ApplicationWindow):
                 r.add_suffix(Gtk.Label(label="You are here", css_classes=["accent", "caption-heading"]))
                 here = False
             self.stage_list.append(r)
-
-    def _show_students(self):
-        self.student_list.remove_all()
-        everyone = sorted(students(), key=lambda s: s["name"].casefold())
-        for s in everyone if len(everyone) > 1 else ():
-            here = s["path"] == self.course.path
-            when = datetime.date.fromtimestamp(s["when"]).isoformat()
-            r = Adw.ActionRow(title=GLib.markup_escape_text(s["name"] or "No name"), activatable=not here,
-                              subtitle="Here now" if here else f"{s['level']} keys, last seen {when}")
-            r.add_prefix(Adw.Avatar(size=32, text=s["name"], show_initials=True))
-            if here:
-                r.add_suffix(Gtk.Image(icon_name="object-select-symbolic"))
-            else:
-                b = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"],
-                               tooltip_text=f"Remove {s['name']}")
-                b.connect("clicked", lambda _b, s=s: self.remove_student(s, self.refresh))
-                r.add_suffix(b)
-                r.connect("activated", lambda _r, s=s: self.switch_to(s["path"]))
-            self.student_list.append(r)
-        new = Adw.ButtonRow(title="Add a Student…", start_icon_name="list-add-symbolic")
-        new.connect("activated", lambda _r: self.nav.push(NewStudentPage(self, True)))
-        self.student_list.append(new)
 
     def _show_tests(self):
         self.test_list.remove_all()
@@ -731,11 +824,13 @@ class Window(Adw.ApplicationWindow):
         first, self.previews = None, []
         for name, theme in style.THEMES.items():
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            self.previews.append(ThemePreview(theme))
+            # the system's may be either, so half of each
+            self.previews.append(ThemePreview(*(map(style.THEMES.get, ("gnome-light", "gnome-dark"))
+                                                if name == "system" else (theme,))))
             self.previews[-1].set_layout(self.course.flush, self.course.sidebar_left)
             box.append(self.previews[-1])
             box.append(Gtk.Label(label=theme["name"], css_classes=["caption"]))
-            b = Gtk.ToggleButton(child=box, group=first, active=theme is style.current,
+            b = Gtk.ToggleButton(child=box, group=first, active=name == style.known(self.course.theme),
                                  css_classes=["flat", "theme"], halign=Gtk.Align.CENTER)
             b.update_property([Gtk.AccessibleProperty.LABEL], [theme["name"]])
             first = first or b
@@ -892,7 +987,9 @@ class App(Adw.Application):
         if icons.is_dir():
             Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(icons))
         Gtk.Window.set_default_icon_name(APP_ID)
-        for name, fn, keys in (("preferences", lambda: self.window.show_extra("preferences"), ["<Ctrl>comma"]),
+        for name, fn, keys in (("students", lambda: self.window.ask_who(), []),
+                               ("new-student", lambda: self.window.ask_name(), []),
+                               ("preferences", lambda: self.window.show_extra("preferences"), ["<Ctrl>comma"]),
                                ("help", lambda: self.window.show_extra("help"), ["F1"]),
                                ("about", lambda: self.window.show_extra("about"), []),
                                ("quit", lambda: self.window.close(), ["<Ctrl>q"])):
@@ -900,6 +997,9 @@ class App(Adw.Application):
             a.connect("activate", lambda _a, _p, f=fn: f())
             self.add_action(a)
             self.set_accels_for_action(f"app.{name}", keys)
+        a = Gio.SimpleAction(name="switch-student", parameter_type=GLib.VariantType("s"))
+        a.connect("activate", lambda _a, path: self.window.switch_to(Path(path.get_string())))
+        self.add_action(a)
 
     def do_activate(self):
         if self.window:
