@@ -7,6 +7,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from . import courses
 from .course import DIGITS, FIRST, GROUPS, HOME_ROW, KEYS, MARKS, PAD_KEYS, Run, percent, wpm
 from .widgets import KeyboardChart, TypingBox, finger_of, home_of
 from .writer import wrap
@@ -23,6 +24,12 @@ FIRST_KEYS = [
 CAPITALS = [
     "Your sentences have earned their capital letters.",
     "Whichever hand types the letter, let the other hand's little finger hold Shift down. For a capital D that means the right Shift, and for a capital J the left."]
+HOME_KEYS = [
+    "Feel for the small bumps on F and J, and rest your first fingers there. The other fingers settle on the keys "
+    "beside them: A, S and D on the left, and K, L and the semicolon on the right.",
+    "This is the home row. Every finger returns here after reaching for another key, and your thumbs take care of "
+    "the spaces.",
+    "Try to watch the screen instead of your hands. It feels slow for a day or two, and then it doesn't."]
 KEYPAD = [
     "Rest three fingers of your right hand on 4, 5 and 6. The 5 has a small bump to find it by.",
     "Each finger looks after its own column, up and down. Every line finishes with Enter or +. If nothing "
@@ -327,6 +334,90 @@ class OneKeyPage(LessonPage):
             [("Again", self.start), ("Finish", self.close)]))
 
 
+class ExercisePage(TypingPage):
+    """One exercise of a course after another."""
+
+    def __init__(self, app, info, lesson, step):
+        self.pad = info.pad
+        if self.pad:
+            self.hint = KeypadPage.hint
+        super().__init__(app, info.title)
+        self.info = info
+        self.open(lesson, step)
+
+    def open(self, lesson, step):
+        self.lesson, self.step, self.runs = lesson, step, []
+        self.course.started = True
+        self.result.set_text("")
+        number = self.info.lessons.index(lesson) + 1
+        self.heading.set_subtitle(f"Lesson {number}: {lesson_title(self.info, lesson)} · {courses.STEPS[step]}")
+        if step == "keys" and lesson.capitals:
+            self.show_message("Capital Letters", CAPITALS, self.new_keys, "D", "")
+        elif step == "keys" and lesson is courses.TOUCH.lessons[0]:
+            self.show_message("The Home Row", HOME_KEYS, self.new_keys, "f", "")
+        elif step == "keys" and self.pad and number == 1:
+            self.show_message("The Number Pad", KEYPAD, self.new_keys, "5")
+        elif step == "keys":
+            self.new_keys()
+        elif step == "story":
+            text = simpler(list(stories().values())[number - 1], self.course)
+            self.watch.set_visible(False)
+            self.show_run(wrap(text, courses.LONG_WIDTH), self.finish, columns=courses.LONG_WIDTH + 1)
+        else:
+            lines, columns = courses.write(self.course, self.info, lesson, step)
+            self.show_watch(courses.weakest(self.course, self.info, lesson, "".join(lines)))
+            self.show_run(lines, self.finish, columns=columns)
+
+    def new_keys(self, at=0):
+        """Each new key by turns with the home key of its finger."""
+        keys = self.lesson.keys
+        if at == len(keys):
+            self.finish(None)
+            return
+        key, c = keys[at], self.course
+        if self.pad:
+            line, home = c.pad_drill(key)
+            note = f"{key} goes with {home}"
+        else:
+            home = home_of(key)
+            if home == key:                        # a home key takes turns with the one beside it
+                home = {"a": "s", "s": "d", "d": "f", "f": "d", "j": "k", "k": "j", "l": "k", ";": "l"}[key]
+            line = c.writer.key_drill(key, home)
+            note = f"Use your {finger_of(key)} to strike the ‘{key_name(key)}’ key."
+        self.show_watch([key])
+        self.show_run([line] * (1 if len(keys) > 4 else 2),
+                      lambda run: (self.show_result(run), self.runs.append(run), self.new_keys(at + 1)),
+                      note, keyboard=True, record=False)
+
+    def finish(self, run):
+        if run:
+            self.runs.append(run)
+        c, info, lesson, step = self.course, self.info, self.lesson, self.step
+        before = courses.lesson_done(c, info, lesson)
+        courses.finish(c, info, lesson, step)
+        speed, right = together(self.runs)
+        rows = [("Speed", f"{speed} WPM"), ("Accuracy", f"{right}%")]
+        weak = courses.weakest(c, info, lesson, "".join(run.lines)) if run and step != "story" else ""
+        if weak:
+            rows.append(("Worth more practice", key_names(weak)))
+        heading = f"{courses.STEPS[step]}: Finished"
+        if not before and courses.lesson_done(c, info, lesson):
+            heading = f"Lesson {info.lessons.index(lesson) + 1} Finished"
+            if not courses.next_exercise(c, info):
+                heading = f"{info.title}: Course Finished"
+        after = courses.following(info, lesson, step)
+        buttons = [("Again", lambda: self.open(lesson, step)), ("Finish", self.close)]
+        if after:
+            label = f"Next: {courses.STEPS[after[1]]}" if after[0] is lesson else "Next Lesson"
+            # after many slips, trying again is the first thing offered
+            buttons.insert(0 if right >= 80 else 1, (label, lambda: self.open(*after)))
+        self.show_summary(heading, rows, buttons)
+
+
+def lesson_title(info, lesson):
+    return lesson.title or list(stories())[info.lessons.index(lesson)]
+
+
 class KeypadPage(TypingPage):
     pad = True
     hint = "Press + or Enter at the end of a line, and Escape to leave."
@@ -425,11 +516,14 @@ class PlacementPage(TestPage):
         c.add_test(self.name, run)
         stage = c.place(run)
         c.started = True
+        # those who know the letters can go on to speed
+        c.course_id = "touch" if courses.next_exercise(c, courses.TOUCH) else "speed"
         self.show_summary("Your Starting Point", [
             ("Speed", f"{run.wpm} WPM"), ("Accuracy", f"{run.accuracy}%"),
-            ("A goal to aim for", f"{c.goal} WPM"), ("You start with", stage)],
+            ("A goal to aim for", f"{c.goal} WPM"), ("You start with", stage),
+            ("Your course", courses.COURSES[c.course_id].title)],
             [("First Lesson", self.lesson), ("Finish", self.close)])
 
     def lesson(self):
         self.app.nav.pop()
-        self.app.open_lesson()
+        self.app.open_next()

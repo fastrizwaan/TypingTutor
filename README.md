@@ -11,7 +11,12 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 
 ## Features
 
-**Lessons**
+**Courses**
+- Touch Typing, thirteen lessons from the home row to the apostrophe; Speed Building, six lessons on each pair of fingers and everyday words; and extra courses for numbers, special marks, the number pad and stories.
+- Every lesson is a few short exercises: new keys, a key drill, words and a text. Ticks show what you have finished, and your course is remembered.
+- Choose your name on starting, or add a new student.
+
+**Lessons at your own pace**
 - One key at a time, from four keys to the whole keyboard. A new key arrives when the last one feels settled.
 - Keys you find hard turn up more often, and you can practise any single key.
 - A map of the keyboard shows which keys are settled, which need practice and which are still to come. Choose one to practise it.
@@ -114,6 +119,7 @@ They will turn up in your lessons the next time you open the app.
 | Words, one topic per file | `src/typingtutor/words/` |
 | Sentence patterns, explained at the top of the file | `src/typingtutor/patterns.txt` |
 | Stories | `src/typingtutor/stories/` |
+| Courses and their lessons | `src/typingtutor/courses.py` |
 | Order of the keys | `src/typingtutor/course.py` |
 | Tunes, as notes | `src/typingtutor/sound.py` |
 | Menu entry, icon and description | `data/` |

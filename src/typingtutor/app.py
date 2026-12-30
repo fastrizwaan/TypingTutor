@@ -9,19 +9,23 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango
 
-from . import APP_ID, NAME, VERSION, style
+from . import APP_ID, NAME, VERSION, courses, style
 from .course import GROUPS, HOME_ROW, STAGES, Course, percent, students, tidy_name, wpm
 from .game import GamePage
-from .pages import HERE, KeypadPage, LessonPage, OneKeyPage, PlacementPage, TestPage, key_name, simpler, stories
+from .pages import (HERE, ExercisePage, KeypadPage, LessonPage, OneKeyPage, PlacementPage, TestPage, key_name,
+                    lesson_title, simpler, stories)
 from .sound import Speaker
+from .welcome import NewStudentPage, StartPage, StudentsPage
 from .widgets import KeyGraph, KeyMap, MapLegend, TestGraph, ThemePreview, legend
 
 WEBSITE = "https://github.com/fastrizwaan/TypingTutor"
 
 
-def row(title, subtitle, action, icon="go-next-symbolic"):
+def row(title, subtitle, action, icon="go-next-symbolic", note=None):
     r = Adw.ActionRow(title=GLib.markup_escape_text(title), subtitle=GLib.markup_escape_text(subtitle),
                       activatable=True)
+    if note:
+        r.add_suffix(note)
     r.add_suffix(Gtk.Image(icon_name=icon))
     r.connect("activated", lambda _r: action())
     return r
@@ -33,6 +37,10 @@ def group(page, *rows, title="", description=""):
         g.add(r)
     page.add(g)
     return g
+
+
+def tick():
+    return Gtk.Image(icon_name="object-select-symbolic", tooltip_text="Finished")
 
 
 def value_row(title):
@@ -85,6 +93,7 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=application, title=NAME, default_width=1000, default_height=700)
         self.add_css_class("main-window")
         self.course = course
+        self.entered = False                       # until somebody says who they are, there is nothing to save
         self.previews = []
         style.apply(course.theme)
         self.speaker = Speaker(lambda: self.course.sound, self.error_bell)
@@ -199,8 +208,8 @@ class Window(Adw.ApplicationWindow):
         if self.nav.get_visible_page() is self.root:
             self.tabs.set_visible_child_name(name)
             return
-        if self.get_visible_dialog():
-            return
+        if self.get_visible_dialog() or name == "preferences" and isinstance(self.nav.get_visible_page(), StartPage):
+            return                                 # nobody has said yet whose preferences they would be
         dialog = Adw.Dialog(title=self.tabs.get_page(self.tabs.get_child_by_name(name)).get_title(),
                             content_width=620, content_height=600)
         view = Adw.ToolbarView(content=self.extras[name]())
@@ -212,64 +221,44 @@ class Window(Adw.ApplicationWindow):
 
     def _closing(self, _w):
         self.speaker.close()
-        if self.course.name or self.course.started:
+        if self.entered:
             self.course.save()
 
     # -- students -------------------------------------------------------------
-    def greet(self):
-        """On starting: ask for a name if there is none, then where to begin."""
-        if not self.course.name:
-            self.ask_name(self._named)
-        elif not self.course.started:
-            self.welcome()
+    def ask_who(self):
+        """The first thing seen: a list of students, or a welcome if there are none."""
+        self.nav.replace([self.root, StudentsPage(self) if students() else NewStudentPage(self, False)])
 
-    def _named(self, name):
-        if name:
-            self.course.name = name
-            self.course.save()
-            self.refresh()
-        if not self.course.started:
-            self.welcome()
+    def _blank(self):
+        """A course for someone new, which looks as the window does now."""
+        c, old = Course(), self.course
+        c.theme, c.flush, c.sidebar_left, c.deep = old.theme, old.flush, old.sidebar_left, old.deep
+        return c
 
-    def ask_name(self, then):
-        """Calls then(name), or then("") if the question is dismissed."""
-        d = Adw.AlertDialog(heading="What should we call you?",
-                            body="Lessons, tests and scores are kept separately for each person.")
-        entry = Gtk.Entry(activates_default=True, max_length=40)
-        entry.update_property([Gtk.AccessibleProperty.LABEL], ["Your name"])
-        taken = Gtk.Label(label="Somebody here already goes by that name.", css_classes=["error"], wrap=True,
-                          visible=False)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        box.append(entry)
-        box.append(taken)
-        d.set_extra_child(box)
-        d.add_response("cancel", "Cancel")
-        d.add_response("ok", "Continue")
-        d.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
-        d.set_default_response("ok")
-        d.set_close_response("cancel")
+    def add_student(self, name):
+        c = self._blank()
+        c.name = name
+        self._enter(c)
 
-        def changed(*_a):
-            name = tidy_name(entry.get_text())
-            taken.set_visible(name is None)
-            d.set_response_enabled("ok", bool(name))
-        entry.connect("changed", changed)
-        changed()
-        d.connect("response", lambda _d, r: then(tidy_name(entry.get_text()) or "" if r == "ok" else ""))
-        d.present(self)
-        entry.grab_focus()
+    def switch_to(self, path):
+        self._enter(self.course if path == self.course.path else Course(path))
 
-    def _add_student(self, name):
-        if name and not self.course.path.exists():
-            self._named(name)                  # the very first student
-        elif name:
-            c = Course()
-            c.name, c.theme = name, self.course.theme
-            c.flush, c.sidebar_left, c.deep = self.course.flush, self.course.sidebar_left, self.course.deep
-            c.save()
-            self.switch_to(c.path)
+    def _enter(self, course):
+        """Begin with this student: at the lessons of their course, or at the choice of one."""
+        if course is not self.course:
+            if self.entered:
+                self.course.save()
+            self.speaker.stop()
+            self.course = course
+        self.entered = True
+        course.save()                              # now the latest, so first next time
+        self.place = ("course",)
+        self.refresh()
+        self.tabs.set_visible_child_name("lessons")
+        self.nav.pop_to_page(self.root)
+        self._focus_study()
 
-    def _remove_student(self, s):
+    def remove_student(self, s, then):
         ask = Adw.AlertDialog(heading=f"Remove {s['name'] or 'this student'}?",
                               body="Everything saved for them will be deleted.")
         ask.add_response("no", "Cancel")
@@ -279,38 +268,11 @@ class Window(Adw.ApplicationWindow):
         def done(_d, answer):
             if answer == "yes":
                 s["path"].unlink(missing_ok=True)
-                self.refresh()
+                if s["path"] == self.course.path:          # or closing the window would bring them back
+                    self.course = self._blank()
+                then()
         ask.connect("response", done)
         ask.present(self)
-
-    def switch_to(self, path):
-        if path != self.course.path:
-            self.course.save()
-            self.speaker.stop()
-            self.course = Course(path)
-            self.course.save()                 # now the latest, so first next time
-            self.refresh()
-        if not self.course.started:
-            self.welcome()
-
-    def welcome(self):
-        d = Adw.AlertDialog(heading=f"Welcome to {NAME}",
-                            body="If you are new to typing, start with the first four keys. If you type already, "
-                                 "copy a short text and the lessons will begin where you need them.")
-        d.add_response("test", "I Type Already")
-        d.add_response("start", "First Four Keys")
-        d.set_response_appearance("start", Adw.ResponseAppearance.SUGGESTED)
-        d.set_default_response("start")
-        d.set_close_response("later")
-
-        def done(_d, answer):
-            if answer == "test":
-                self.nav.push(PlacementPage(self))
-            elif answer == "start":
-                self.course.started = True
-                self.open_lesson()
-        d.connect("response", done)
-        d.present(self)
 
     # -- tabs -----------------------------------------------------------------
     def _home(self):
@@ -323,7 +285,7 @@ class Window(Adw.ApplicationWindow):
         names.append(self.name_label)
         names.append(self.next_label)
         self.go = Gtk.Button(valign=Gtk.Align.CENTER, css_classes=["pill", "suggested-action"])
-        self.go.connect("clicked", lambda _b: self.open_lesson() if self.course.started else self.welcome())
+        self.go.connect("clicked", lambda _b: self.open_next())
         who = Gtk.Box(spacing=18)
         who.append(self.avatar)
         who.append(names)
@@ -332,7 +294,7 @@ class Window(Adw.ApplicationWindow):
         self.top.append(self.go)
         group(page, self.top)
         self.level_row = Adw.ActionRow(title="Keys you know", activatable=True, tooltip_text="See them on the keyboard")
-        self.level_row.connect("activated", lambda _r: self.tabs.set_visible_child_name("lessons"))
+        self.level_row.connect("activated", lambda _r: (self.tabs.set_visible_child_name("lessons"), self.show_study("pace")))
         self.level_bar = Gtk.LevelBar(valign=Gtk.Align.CENTER, width_request=160)
         self.level_row.add_suffix(self.level_bar)
         self.level_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
@@ -343,7 +305,190 @@ class Window(Adw.ApplicationWindow):
         return page
 
     def _lessons(self):
+        """The choice of courses, the lessons of one, or the exercises of a lesson: see show_study()."""
+        self.place, self.study_focus = ("course",), None
+        self.pace_page, self.study = self._pace(), Adw.Bin()
+        return self.study
+
+    def show_study(self, *place):
+        """("choose",), ("course",), ("lesson", lesson) or ("pace",)."""
+        self.place = place
+        self._show_study()
+        self._focus_study()
+
+    def _focus_study(self):
+        if self.study_focus:
+            self.study_focus.grab_focus()
+
+    def _show_study(self):
+        info = courses.COURSES.get(self.course.course_id)
+        what, *more = self.place
+        if what == "lesson" and (not info or more[0] not in info.lessons):
+            what, more = "course", []
+        if what == "course" and not info:
+            what = "choose"
+        if what == "course" and info is courses.PACE:
+            what = "pace"
+        if what == "pace":
+            self.study_focus = self.pace_go
+            page = self.pace_page
+        else:
+            page = {"choose": self._choice, "course": self._course, "lesson": self._exercises}[what](*more)
+        if self.study.get_child() is not page:
+            self.study.set_child(page)
+
+    def _study_head(self, title, text, *buttons):
+        """A heading with buttons below it; the first button is the one to press."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.append(Gtk.Label(label=title, css_classes=["title-2"], xalign=0, wrap=True))
+        if text:
+            box.append(Gtk.Label(label=text, css_classes=["dim-label"], xalign=0, wrap=True))
+        line = Gtk.Box(spacing=12, margin_top=10)
+        for i, (label, action) in enumerate(buttons):
+            b = Gtk.Button(label=label, css_classes=["pill"] + ["suggested-action"] * (i == 0))
+            b.connect("clicked", lambda _b, f=action: f())
+            line.append(b)
+        box.append(line)
+        return box, line.get_first_child()
+
+    def _choice(self):
+        """Every course, one of them open."""
+        page, chosen = Adw.PreferencesPage(), courses.COURSES.get(self.course.course_id)
+        self.study_focus = None
+        g, rows = Adw.PreferencesGroup(title="Choose a course", description="You can change to another whenever you "
+                                       "like. Each remembers how far you are."), []
+
+        def opened(r, _p):
+            if r.get_expanded():
+                for other in rows:
+                    if other is not r:
+                        other.set_expanded(False)
+        for title, some in ((courses.TOUCH.title, [courses.TOUCH]), (courses.SPEED.title, [courses.SPEED]),
+                            ("Extra Courses", courses.EXTRAS), (courses.PACE.title, [courses.PACE])):
+            r = Adw.ExpanderRow(title=title, subtitle="Numbers, special marks, number pad and stories"
+                                if len(some) > 1 else self._how_far(some[0]))
+            here = chosen in some if chosen else some[0] is courses.TOUCH
+            inside, go = self._course_card(some, chosen)
+            r.add_row(Gtk.ListBoxRow(child=inside, activatable=False, focusable=False))
+            if here:
+                self.study_focus = go
+                if chosen:
+                    r.add_suffix(Gtk.Label(label="Your course", css_classes=["accent", "caption-heading"]))
+            r.set_expanded(here)
+            r.connect("notify::expanded", opened)
+            rows.append(r)
+            g.add(r)
+        page.add(g)
+        if not self.course.started:
+            group(page, row("I type already", "Copy a short text, and we will find where you should begin",
+                            lambda: self.nav.push(PlacementPage(self))))
+        return page
+
+    def _how_far(self, info):
+        if info is courses.PACE:
+            c = self.course
+            return f"{len(c.known())} of {len(c.wanted())} keys met"
+        done, total = courses.progress(self.course, info)
+        return "Finished" if done == total else f"{done} of {total} lessons finished" \
+            if courses.begun(self.course, info) else f"{total} lessons, not started"
+
+    def _course_card(self, some, chosen):
+        """What is inside a course's row, and its button. Several courses share one row, with a list to pick from."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=14, margin_bottom=14,
+                      margin_start=14, margin_end=14)
+        about = Gtk.Label(wrap=True, xalign=0)
+        far = Gtk.Label(css_classes=["dim-label"], xalign=0, hexpand=True, wrap=True)
+        go = Gtk.Button(css_classes=["pill", "suggested-action"])
+        pick = Gtk.DropDown.new_from_strings([i.title for i in some])
+        pick.update_property([Gtk.AccessibleProperty.LABEL], ["Course"])
+        pick.set_visible(len(some) > 1)
+        pick.set_selected(some.index(chosen) if chosen in some else 0)
+
+        def show(*_a):
+            info = some[pick.get_selected()]
+            about.set_label(info.about)
+            far.set_label(self._how_far(info) if len(some) > 1 else "")
+            go.set_label("Continue" if courses.begun(self.course, info) or info is chosen else "Start")
+
+        def start(_b):
+            self.course.course_id = some[pick.get_selected()].id
+            self.course.save()
+            self.place = ("course",)
+            self.refresh()
+            self._focus_study()
+        pick.connect("notify::selected", show)
+        go.connect("clicked", start)
+        show()
+        line = Gtk.Box(spacing=12)
+        line.append(far)
+        line.append(go)
+        for w in (pick, about, line):
+            box.append(w)
+        return box, go
+
+    def _course(self):
+        """The lessons of the chosen course."""
+        c = self.course
+        page, info = Adw.PreferencesPage(), courses.COURSES[c.course_id]
+        todo = courses.next_exercise(c, info)
+        change = ("Change Course", lambda: self.show_study("choose"))
+        head, self.study_focus = self._study_head(
+            info.title, self._next_words() if todo else "You have finished this course. Any lesson can be done again.",
+            *([("Continue" if courses.begun(c, info) else "Start Now", self.open_next)] if todo else []), change)
+        done, total = courses.progress(c, info)
+        bar = Gtk.LevelBar(max_value=total, value=done, margin_top=12, tooltip_text=self._how_far(info))
+        bar.update_property([Gtk.AccessibleProperty.LABEL], ["Lessons finished"])
+        head.append(bar)
+        group(page, head)
+        lessons = boxed_list()
+        for n, x in enumerate(info.lessons, 1):
+            ticks, finished = sum(courses.step_done(c, info, x, s) for s in x.steps), courses.lesson_done(c, info, x)
+            here = Gtk.Label(label="You are here", css_classes=["accent", "caption-heading"]) \
+                if todo and x is todo[0] else None
+            r = row(lesson_title(info, x), f"{ticks} of {len(x.steps)} exercises" if ticks and not finished else "",
+                    lambda x=x: self.show_study("lesson", x), note=tick() if finished else here)
+            r.add_prefix(Gtk.Label(label=str(n), css_classes=["numeric", "dim-label"], width_chars=2, xalign=1))
+            lessons.append(r)
+        group(page, lessons, title="Lessons")
+        return page
+
+    def _exercises(self, lesson):
+        """The exercises of one lesson."""
+        c, page = self.course, Adw.PreferencesPage()
+        info = courses.COURSES[c.course_id]
+        n = info.lessons.index(lesson)
+        left = [s for s in lesson.steps if not courses.step_done(c, info, lesson, s)]
+        go = "Start" if len(left) == len(lesson.steps) else "Continue", \
+            lambda: self.open_exercise(info, lesson, (left or lesson.steps)[0])
+        if not left:
+            go = ("Next Lesson", lambda: self.show_study("lesson", info.lessons[n + 1])) \
+                if n + 1 < len(info.lessons) else ("Start Again", go[1])
+        head, self.study_focus = self._study_head(
+            f"Lesson {n + 1}: {lesson_title(info, lesson)}", info.title,
+            go, ("All Lessons", lambda: self.show_study("course")))
+        group(page, head)
+        steps = boxed_list()
+        for i, s in enumerate(lesson.steps, 1):
+            r = row(courses.STEPS[s], "", lambda s=s: self.open_exercise(info, lesson, s), "media-playback-start-symbolic",
+                    None if s in left else tick())
+            r.add_prefix(Gtk.Label(label=f"{n + 1}.{i}", css_classes=["numeric", "dim-label"]))
+            steps.append(r)
+        group(page, steps, title="Exercises", description="You know these keys already, so this lesson is optional"
+              if left and courses.lesson_done(c, info, lesson) else "")
+        beside = boxed_list()
+        for label, at, icon in (("Next lesson", n + 1, "go-next-symbolic"), ("Previous lesson", n - 1, "go-previous-symbolic")):
+            if 0 <= at < len(info.lessons):
+                x = info.lessons[at]
+                beside.append(row(f"{label}: {lesson_title(info, x)}", "", lambda x=x: self.show_study("lesson", x), icon))
+        group(page, beside)
+        return page
+
+    def _pace(self):
+        """Lessons that follow the student instead of a list."""
         page = Adw.PreferencesPage()
+        head, self.pace_go = self._study_head(courses.PACE.title, "", ("Next Lesson", self.open_lesson),
+                                              ("All Courses", lambda: self.show_study("choose")))
+        group(page, head)
         self.lesson_row = row("Lesson", "", self.open_lesson)
         group(page, self.lesson_row,
               row("One key", "A little extra help with a key you choose", self.choose_key),
@@ -407,10 +552,10 @@ class Window(Adw.ApplicationWindow):
         self._arrange()
         self.avatar.set_text(c.name)
         self.name_label.set_text(c.name or "Hello")
-        self.go.set_label("Next Lesson" if c.started else "Begin")
+        self.go.set_label("Continue" if c.course_id else "Choose a Course")
         self.next_label.set_text(self._next_words())
         self.lesson_row.set_subtitle(GLib.markup_escape_text(
-            self._next_words() if c.started else "Freshly invented sentences, using the keys you know"))
+            self._pace_words() if c.started else "Freshly invented sentences, using the keys you know"))
         self.key_map.show_course(c, key_name, lambda k: f"{wpm(1, c.key(k).ms)} WPM" if c.key(k).presses else "")
         self.map_legend.show_course(c)
         self._show_stages()
@@ -438,14 +583,25 @@ class Window(Adw.ApplicationWindow):
         for name, value in (("Speed", speed), ("Accuracy", right),
                             ("Keys at your goal", f"{c.at_goal()} of {len(known)}")):
             self.report_rows[name][1].set_text(value)
+        self._show_study()
         self._show_students()
         self._show_tests()
         self._show_scores()
 
     def _next_words(self):
-        """What the next lesson is for."""
-        if not self.course.started:
-            return "Start with four keys, or find your place"
+        """What comes next in the chosen course."""
+        info = courses.COURSES.get(self.course.course_id)
+        if not info:
+            return "Choose a course to begin"
+        if info is courses.PACE:
+            return self._pace_words()
+        todo = courses.next_exercise(self.course, info)
+        if not todo:
+            return f"{info.title} is finished. How about another course?"
+        return f"Next: lesson {info.lessons.index(todo[0]) + 1}, {lesson_title(info, todo[0])} · {courses.STEPS[todo[1]]}"
+
+    def _pace_words(self):
+        """What the next lesson at one's own pace is for."""
         what, keys = self.course.next_step()
         *others, last = [key_name(k) if k.isalnum() else f"‘{k}’" for k in keys or " "]
         listed = f"{', '.join(others)} and {last}" if others else last
@@ -479,12 +635,12 @@ class Window(Adw.ApplicationWindow):
             else:
                 b = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"],
                                tooltip_text=f"Remove {s['name']}")
-                b.connect("clicked", lambda _b, s=s: self._remove_student(s))
+                b.connect("clicked", lambda _b, s=s: self.remove_student(s, self.refresh))
                 r.add_suffix(b)
                 r.connect("activated", lambda _r, s=s: self.switch_to(s["path"]))
             self.student_list.append(r)
         new = Adw.ButtonRow(title="Add a Student…", start_icon_name="list-add-symbolic")
-        new.connect("activated", lambda _r: self.ask_name(self._add_student))
+        new.connect("activated", lambda _r: self.nav.push(NewStudentPage(self, True)))
         self.student_list.append(new)
 
     def _show_tests(self):
@@ -513,7 +669,23 @@ class Window(Adw.ApplicationWindow):
             self.score_list.append(Adw.ActionRow(title="No scores yet"))
 
     # -- doing things ---------------------------------------------------------
+    def open_next(self):
+        """The next exercise of the chosen course, or the choice of courses if there is none."""
+        info = courses.COURSES.get(self.course.course_id)
+        todo = info and courses.next_exercise(self.course, info)
+        if info is courses.PACE:
+            self.open_lesson()
+        elif todo:
+            self.open_exercise(info, *todo)
+        else:
+            self.tabs.set_visible_child_name("lessons")
+            self.show_study("choose")
+
+    def open_exercise(self, info, lesson, step):
+        self.nav.push(ExercisePage(self, info, lesson, step))
+
     def open_lesson(self):
+        self.course.started = True
         self.nav.push(LessonPage(self))
 
     def open_key(self, key):
@@ -735,9 +907,8 @@ class App(Adw.Application):
             return
         latest = students()
         self.window = Window(self, Course(latest[0]["path"] if latest else None))
+        self.window.ask_who()
         self.window.present()
-        self.window.go.grab_focus()
-        self.window.greet()
 
 
 def main():

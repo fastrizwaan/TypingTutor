@@ -95,17 +95,17 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
   background-color: %(panel)s;
 }
 /* They can take the sidebar's colour instead; then what lies on it takes the page's. */
-.main-window.deep .content-panel:not(.beside) {
+.main-window.deep .content-panel:not(.beside):not(.start) {
   --accent-color: %(frame_fg)s;
   --headerbar-fg-color: %(frame_fg)s;
   color: %(frame_fg)s;
   background: none;
 }
-.main-window.deep .content-panel:not(.beside) button.pill.suggested-action {
+.main-window.deep .content-panel:not(.beside):not(.start) button.pill.suggested-action {
   color: %(deep_text)s;
   background: %(deep_button)s;
 }
-.main-window.deep .content-panel:not(.beside) .dim-label { opacity: .85; }
+.main-window.deep .content-panel:not(.beside):not(.start) .dim-label { opacity: .85; }
 .main-window.deep .key-chart {
   padding: 12px;
   border-radius: 12px;
@@ -158,6 +158,10 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 }
 .main-window.flush .side-list > row { margin: 2px 10px; border-radius: 10px; }
 .main-window.flush .side-list > row.apart { margin-top: 26px; }
+/* On starting: a panel in the middle of the window. */
+.content-panel.start { padding: 28px; border-radius: 18px; }
+.main-window.narrow .content-panel.start { padding: 18px; }
+.people > row:selected { background-color: color-mix(in srgb, %(accent)s 22%%, %(card)s); color: %(fg)s; }
 .page-title { margin: 10px 14px 4px; }
 .brand { font-weight: bold; }
 

@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
+from typingtutor import courses as C
 from typingtutor import writer as W
 from typingtutor.course import (DIGITS, FIRST, GROUPS, HOME_ROW, KEYS, LETTERS, MARKS, OLD_ORDER, PAD_KEYS, STAGES,
                                Course, Run, new_student_path, students, tidy_name)
@@ -365,6 +366,106 @@ class Lessons(unittest.TestCase):
             self.assertIsNone(tidy_name("noor"))
             self.assertEqual(new_student_path().name, "student-3.json")
             self.assertEqual(Path(d) / "TypingTutor", new_student_path().parent)
+
+
+class Courses(unittest.TestCase):
+    # one test for each course, as they are slow and run-tests.sh runs several at once
+    def test_touch_exercises(self):
+        self.sound(C.TOUCH)
+
+    def test_speed_exercises(self):
+        self.sound(C.SPEED)
+
+    def test_number_exercises(self):
+        self.sound(C.COURSES["numbers"])
+
+    def test_mark_exercises(self):
+        self.sound(C.COURSES["marks"])
+
+    def test_keypad_exercises(self):
+        self.sound(C.COURSES["keypad"])
+
+    def sound(self, info):
+        """Every exercise has text, made only of the keys its lesson allows, and is about its keys."""
+        c = fresh()
+        for x in info.lessons:
+            for step in x.steps:
+                if step in ("keys", "story"):
+                    continue
+                before = c.writer.known, c.met
+                for _ in range(12):
+                    lines, columns = C.write(c, info, x, step)
+                    text, where = "".join(lines), (info.id, x.title, step, lines)
+                    self.assertTrue(lines and all(0 < len(y) < columns for y in lines), where)
+                    self.assertLessEqual(set(text.lower()) - {" "}, set(x.scope), where)
+                    if not info.pad and len(x.keys) < 8:
+                        self.assertLessEqual(set(x.keys), set(text.lower()), where)
+                    if x.capitals or not x.shift:
+                        self.assertEqual(x.capitals, text != text.lower(), where)
+                    self.assertLess(len(lines), 14, where)
+                self.assertEqual((c.writer.known, c.met), before)
+
+    def test_ids_and_keys(self):
+        for info in C.COURSES.values():
+            ids = [x.id for x in info.lessons]
+            self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual("".join(x.keys for x in C.TOUCH.lessons), LETTERS + MARKS)
+        self.assertEqual("".join(x.keys for x in C.COURSES["keypad"].lessons), PAD_KEYS)
+        self.assertEqual("".join(x.keys for x in C.COURSES["marks"].lessons), "".join(list(GROUPS.values())[1:]))
+        from typingtutor.pages import stories
+        self.assertEqual(len(C.COURSES["stories"].lessons), len(stories()))
+
+    def test_working_through(self):
+        for info in C.COURSES.values():
+            c, met, count = fresh(), set(FIRST), 0
+            while todo := C.next_exercise(c, info):
+                C.finish(c, info, *todo)
+                self.assertGreaterEqual(set(c.met), met)
+                met, count = set(c.met), count + 1
+            self.assertEqual(count, sum(len(x.steps) for x in info.lessons))
+            self.assertEqual(met, set(LETTERS + MARKS if info is C.TOUCH else FIRST))
+            self.assertEqual(c.shift, info is C.TOUCH)
+            self.assertEqual(c.known(True) == PAD_KEYS, info.pad)
+
+    def test_going_back_forgets_nothing(self):
+        c = fresh()
+        c.go_to(KEYS)
+        met = c.met
+        self.assertEqual(C.progress(c, C.TOUCH), (13, 13))      # known already, so nothing to do again
+        self.assertIsNone(C.next_exercise(c, C.TOUCH))
+        for step in C.TOUCH.lessons[0].steps:
+            C.finish(c, C.TOUCH, C.TOUCH.lessons[0], step)
+        self.assertEqual((c.met, c.shift), (met, True))
+
+    def test_order(self):
+        first, second = C.TOUCH.lessons[:2]
+        self.assertEqual(C.following(C.TOUCH, first, "keys"), (first, "drill"))
+        self.assertEqual(C.following(C.TOUCH, first, "text"), (second, "keys"))
+        self.assertIsNone(C.following(C.TOUCH, C.TOUCH.lessons[-1], "text"))
+
+    def test_weakest(self):
+        c = fresh()                                # the lesson's keys, though none of them has been met
+        self.assertEqual(set(C.weakest(c, C.TOUCH, C.TOUCH.lessons[1], "a needed fad")), set("en"))
+        marks = C.COURSES["marks"]
+        self.assertEqual(C.weakest(c, marks, marks.lessons[0], "oh!"), "!")
+        self.assertEqual(C.weakest(c, C.SPEED, C.SPEED.lessons[-1], "sad"), "ads")
+
+    def test_kept(self):
+        import json
+        c = fresh()
+        c.course_id = "speed"
+        C.finish(c, C.SPEED, C.SPEED.lessons[0], "drill")
+        c.save()
+        d = Course(c.path)
+        self.assertEqual((d.course_id, d.finished), ("speed", {"speed": ["home drill"]}))
+        old = json.loads(c.path.read_text())
+        del old["course_id"], old["finished"]                   # saved before there were courses
+        c.path.write_text(json.dumps(old))
+        d = Course(c.path)
+        self.assertEqual((d.course_id, d.finished), ("", {}))
+        d.course_id = "touch"
+        d.reset()
+        self.assertEqual(d.course_id, "")
 
 
 class Game(unittest.TestCase):

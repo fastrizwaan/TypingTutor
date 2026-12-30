@@ -132,7 +132,7 @@ class Tally:
 
 class Course:
     SAVED = ("name", "started", "goal", "drills", "length", "sound", "show_keyboard", "double_space", "phrases", "theme",
-             "flush", "sidebar_left", "deep", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores")
+             "flush", "sidebar_left", "deep", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores", "course_id", "finished")
 
     def __init__(self, path=None, rng=None):
         self.path = Path(path) if path else new_student_path()
@@ -160,6 +160,7 @@ class Course:
         self.session, self.history = Tally(), Tally()
         self.pad_session, self.pad_history = Tally(), Tally()
         self.tests, self.scores = [], []
+        self.course_id, self.finished = "", {}      # the course chosen from courses.py, and exercises done in each
         self.prepare()
 
     # -- storage --------------------------------------------------------------
@@ -336,9 +337,9 @@ class Course:
                            **{k: run.kinds.wpm(k) or 0 for k in ("letter", "number", "symbol")}})
 
     # -- the keypad -----------------------------------------------------------
-    def pad_entry(self):
+    def pad_entry(self, known=""):
         """Something you might really type on a keypad: a quantity, a price, a telephone number."""
-        known = self.known(True)
+        known = known or self.known(True)
         digits = [c for c in known if c != "."]
         weights = [.1 + self.key(c, True).need(self.goal) for c in digits]
         pick = lambda n: "".join(self.rng.choices(digits, weights, k=n))
@@ -348,9 +349,9 @@ class Course:
             return f"{pick(self.rng.randint(1, 3))}.{pick(2)}"
         return pick(self.rng.randint(2, 4) if kind == "quantity" else 7)
 
-    def pad_line(self, width=30):
-        out = self.pad_entry()
-        while len(more := f"{out} {self.pad_entry()}") <= width:
+    def pad_line(self, width=30, known=""):
+        out = self.pad_entry(known)
+        while len(more := f"{out} {self.pad_entry(known)}") <= width:
             out = more
         return out
 
