@@ -8,49 +8,49 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gtk
 
 # frame: the window, top and bottom, and its text. panel: the page set into it.
-# accent: marks and coloured text. fill, fill2: buttons, which carry white text.
+# accent: marks and coloured text. fill: buttons, which carry white text.
 THEMES = {
     "system": dict(name="Follow System"),          # the rest is filled in by _follow()
     "midnight": dict(name="Midnight", dark=True, frame="#2f3a66", frame2="#26305a", frame_fg="#dfe6fb",
                      panel="#171d33", fg="#e8ecfa", card="#212945",
-                     accent="#8ab4ff", fill="#4a66e0", fill2="#4a66e0"),
+                     accent="#8ab4ff", fill="#4a66e0"),
     "ocean": dict(name="Ocean", dark=True, frame="#12485a", frame2="#0c3040", frame_fg="#d5eef5",
                   panel="#08171f", fg="#e4f3f7", card="#10262f",
-                  accent="#2dd4bf", fill="#0e7490", fill2="#1d5fbf"),
+                  accent="#2dd4bf", fill="#0e7490"),
     "plum": dict(name="Plum", dark=True, frame="#48225c", frame2="#321844", frame_fg="#f1dff8",
                  panel="#180e20", fg="#f6ecfa", card="#281834",
-                 accent="#f0a0f5", fill="#a21caf", fill2="#7c3aed"),
+                 accent="#f0a0f5", fill="#a21caf"),
     "meadow": dict(name="Meadow", dark=False, frame="#7364d8", frame2="#5443b4", frame_fg="#ffffff",
                    panel="#eef9d8", fg="#25301c", card="#fbfff2",
-                   accent="#4a3bb0", fill="#5b4ac2", fill2="#5b4ac2"),
+                   accent="#4a3bb0", fill="#5b4ac2"),
     "sky": dict(name="Sky", dark=False, frame="#c9dafa", frame2="#afc6f1", frame_fg="#1e2a4a",
                 panel="#f5f8ff", fg="#1e2540", card="#ffffff",
-                accent="#1d4fc4", fill="#2f5fdc", fill2="#2f5fdc"),
+                accent="#1d4fc4", fill="#2f5fdc"),
     # like Sky: a pale window, and a paler page of the same colour
     "mint": dict(name="Mint", dark=False, frame="#c4ead6", frame2="#a6d9bf", frame_fg="#14382a",
                  panel="#f3fcf7", fg="#173327", card="#ffffff",
-                 accent="#0f6b47", fill="#1a7a54", fill2="#1a7a54"),
+                 accent="#0f6b47", fill="#1a7a54"),
     "blossom": dict(name="Blossom", dark=False, frame="#fad3e0", frame2="#f0b6cb", frame_fg="#4a1a2e",
                     panel="#fff6f9", fg="#3d1c2a", card="#ffffff",
-                    accent="#a82559", fill="#c2336b", fill2="#c2336b"),
+                    accent="#a82559", fill="#c2336b"),
     # like Meadow: a strong window, and a pale page of another colour
     "orchard": dict(name="Orchard", dark=False, frame="#2f7d5b", frame2="#1f5f44", frame_fg="#ffffff",
                     panel="#fdf6dc", fg="#2f2a18", card="#fffdf3",
-                    accent="#1f6b4a", fill="#26734f", fill2="#26734f"),
+                    accent="#1f6b4a", fill="#26734f"),
     "lagoon": dict(name="Lagoon", dark=False, frame="#1f7a8c", frame2="#155a69", frame_fg="#ffffff",
                    panel="#ffeee3", fg="#36241b", card="#fffaf6",
-                   accent="#14606f", fill="#1b6e7f", fill2="#1b6e7f"),
+                   accent="#14606f", fill="#1b6e7f"),
     # the colours of the app's icon
     "keycap": dict(name="Keycap", dark=False, frame="#1a5fb4", frame2="#154c91", frame_fg="#ffffff",
                    panel="#f6f5f4", fg="#241f31", card="#ffffff",
-                   accent="#1a5fb4", fill="#1a5fb4", fill2="#2a72cc"),
+                   accent="#1a5fb4", fill="#1a5fb4"),
     # GNOME's own colours, as in libadwaita, with its usual blue
     "gnome-light": dict(name="GNOME Light", dark=False, frame="#ebebed", frame2="#ebebed", frame_fg="#323237",
                         panel="#fafafb", fg="#323237", card="#ffffff",
-                        accent="#0461be", fill="#3584e4", fill2="#3584e4"),
+                        accent="#0461be", fill="#3584e4"),
     "gnome-dark": dict(name="GNOME Dark", dark=True, frame="#2e2e32", frame2="#2e2e32", frame_fg="#ffffff",
                        panel="#222226", fg="#ffffff", card="#343437",
-                       accent="#81d0ff", fill="#3584e4", fill2="#3584e4"),
+                       accent="#81d0ff", fill="#3584e4"),
 }
 DEFAULT = "system"
 
@@ -134,9 +134,6 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 .main-window .card, .main-window list.boxed-list {
   box-shadow: 0 0 0 1px color-mix(in srgb, %(accent)s 18%%, transparent);
 }
-.main-window button.pill.suggested-action {
-  background-image: linear-gradient(to right, %(fill2)s, %(fill)s);
-}
 .main-window levelbar block.filled { background-color: %(accent)s; }
 
 /* The sidebar lies on the window; the chosen tab grows out of the panel beside it. */
@@ -189,6 +186,15 @@ button.theme { padding: 8px; }
 button.theme:checked { box-shadow: inset 0 0 0 2px %(accent)s; }
 """
 
+# Students' pictures: libadwaita gives each name one of fourteen gradients. These are flat instead, and keep to the
+# neighbours of the theme's own accent colour, so that they go with it.
+CSS += "".join(
+    "avatar.color%d { background: oklch(from %%(accent)s %%(avatar)s calc(h + %d)); "
+    "color: oklch(from %%(accent)s %%(avatar_fg)s calc(h + %d)); }\n" % (n, turn, turn)
+    for n, turn in enumerate(range(-65, 66, 10), 1))
+AVATARS = {True: dict(avatar="0.47 0.095", avatar_fg="0.95 0.03"),       # lightness and strength, if dark
+           False: dict(avatar="0.87 0.065", avatar_fg="0.36 0.09")}
+
 _provider = _chosen = _shown = None
 _watchers = []
 
@@ -200,7 +206,7 @@ def _follow():
     to_hex = lambda c: "#%02x%02x%02x" % tuple(round(255 * v) for v in (c.red, c.green, c.blue))
     fill = to_hex(accent.to_rgba())
     THEMES["system"].update(THEMES["gnome-dark" if dark else "gnome-light"], name="Follow System",
-                            accent=to_hex(accent.to_standalone_rgba(dark)), fill=fill, fill2=fill)
+                            accent=to_hex(accent.to_standalone_rgba(dark)), fill=fill)
 
 
 def _system_changed(*_a):
@@ -248,5 +254,5 @@ def apply(name):
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     # on a strong colour the usual button would not stand out, so there it is pale
     strong = theme["frame_fg"] == "#ffffff"
-    _provider.load_from_string(CSS % dict(theme, deep_button=theme["panel" if strong else "fill"],
+    _provider.load_from_string(CSS % dict(theme, **AVATARS[theme["dark"]], deep_button=theme["panel" if strong else "fill"],
                                           deep_text=theme["accent"] if strong else "#ffffff"))

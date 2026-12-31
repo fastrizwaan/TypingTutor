@@ -113,8 +113,8 @@ class StudentsPage(StartPage):
         self.list.connect("row-activated", lambda _l, _r: self.enter())
         # as many as the window has room for; the rest scroll, so that the buttons below stay in sight
         self.scroller = Gtk.ScrolledWindow(child=self.list, hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                           propagate_natural_height=True, overlay_scrolling=False,
-                                           css_classes=["card"], overflow=Gtk.Overflow.HIDDEN)
+                                           propagate_natural_height=True, overflow=Gtk.Overflow.HIDDEN)
+        self.scroller.set_css_classes(["card", "undershoot-top", "undershoot-bottom"])     # a shade where there is more
         self.panel.append(self.scroller)
         new = Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE)
         r = Adw.ButtonRow(title="I am new here…", start_icon_name="list-add-symbolic")
