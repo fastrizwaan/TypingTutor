@@ -1,4 +1,4 @@
-"""Letter Invaders, rebuilt from Typing Tutor 4.
+"""Letter Invasion, rebuilt from Typing Tutor 4.
 
 Scoring is the original's: 10 points for a word's first letter, 20 for the second and
 so on; a miss costs 10; Boomlets are worth 50; a Word Ship counts double.
@@ -180,25 +180,32 @@ class Sky(Gtk.Widget):
 
 
 INTRO = [
-    ("Rogue letters are raining down on the language! Armed with stray words, they're out to scramble "
-     "every sentence they touch. Can you type them out of the sky first?"),
-    ("Rest your fingers on the home row and finish each falling word before it hits the ground."),
-    ("Scoring builds with each letter: 10 points for the first, 20 for the second, 30 for the third, "
-     "and so on. Every typo costs 10 points.")]
+    ("For years the letters sat quietly in the Great Library, being misspelled. Tonight they have had "
+     "enough. They have broken out of the dictionary, banded together into words, and are dropping on the "
+     "town to turn every sign, story and shopping list into nonsense."),
+    ("You are the night typist, and the only one awake. Type a word to send it back to its page before it "
+     "lands. Each one that gets through costs a shield, and the library has five."),
+    ("A word's first letter is worth 10 points, the second 20, the third 30, and so on. "
+     "Every typo costs 10 points.")]
 NEWS = {
-    2: "Heads up for round 2! The invaders are dropping Boomlets now. They fall fast, and clearing "
-       "one earns a quick 50 points.",
-    3: "Nice defending! Word Ships are now racing across the top of the screen to resupply the fleet. "
-       "Knock one out before it escapes for double the word's points."}
+    2: "The letters have found the fireworks cupboard! Boomlets are single letters with a lit fuse. They "
+       "fall fast, and putting one out is worth 50 points.",
+    3: "Help is on its way, but not for you. Word Ships are racing across the sky with fresh letters, "
+       "playing their own marching tune. Stop one before it gets away for double the word's points.",
+    4: "The town is waking up. Somebody has already found a street sign that says POTS instead of STOP. "
+       "Keep typing!",
+    5: "The vowels are tired and want to go home. The consonants won't hear of it, and are coming down "
+       "faster than ever."}
+MORE_NEWS = "Another shelf of the library has emptied itself into the sky. The invasion goes on!"
 
 
 class GamePage(Adw.NavigationPage):
     def __init__(self, app):
-        super().__init__(title="Letter Invaders")
+        super().__init__(title="Letter Invasion")
         self.app, self.course = app, app.course
         view = Adw.ToolbarView(css_classes=["content-panel"], overflow=Gtk.Overflow.HIDDEN)
         header = Adw.HeaderBar()
-        self.heading = Adw.WindowTitle(title="Letter Invaders")
+        self.heading = Adw.WindowTitle(title="Letter Invasion")
         header.set_title_widget(self.heading)
         view.add_top_bar(header)
         self.sky = Sky()
@@ -231,7 +238,7 @@ class GamePage(Adw.NavigationPage):
     def new_game(self):
         self.course.prepare()
         self.battle = self.sky.battle = Battle(self.course.writer, self._say)
-        self._panel("Letter Invaders", "\n\n".join(INTRO), "Begin Round 1", self.play)
+        self._panel("Letter Invasion", "\n\n".join(INTRO), "Begin Round 1", self.play)
 
     def _panel(self, title, text, label, go):
         self._stop()
@@ -279,7 +286,7 @@ class GamePage(Adw.NavigationPage):
                 f"Accuracy bonus: {b.bonus()}\nScore: {b.score}")
         n = b.round
         b.next_round()
-        news = NEWS.get(b.round, "The invasion continues!")
+        news = NEWS.get(b.round, MORE_NEWS)
         self._panel(f"Round {n} Complete", f"{text}\n\n{news}", f"Begin Round {b.round}", self.play)
 
     def _game_over(self):
@@ -290,7 +297,8 @@ class GamePage(Adw.NavigationPage):
             c.save()
             self.app.refresh()
         total = b.hits + b.misses
-        self._panel("The Game Is Over", f"Score: {b.score}\nRound: {b.round}\n"
+        self._panel("The Letters Have Landed", "The town will be reading nonsense by breakfast. "
+                    f"The library needs its night typist back!\n\nScore: {b.score}\nRound: {b.round}\n"
                     f"Accuracy: {100 * b.hits // total if total else 0}%", "Play Another Game", self._again)
 
     def _again(self):

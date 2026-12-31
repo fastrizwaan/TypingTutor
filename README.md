@@ -29,7 +29,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - A report with your speed and accuracy, overall and for every key, and how your tests are getting faster.
 - Separate progress for everyone who shares the computer.
 
-**Letter Invaders**
+**Letter Invasion**
 - An arcade typing game where you type falling words before they hit the ground, dodging fast Boomlets and catching Word Ships.
 - Scoring builds with each letter (10, 20, 30, … points), Boomlets earn 50 points, Word Ships count double, and every typo costs 10 points.
 

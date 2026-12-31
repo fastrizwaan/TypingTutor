@@ -384,7 +384,7 @@ class Window(Adw.ApplicationWindow):
         self.level_bar = Gtk.LevelBar(valign=Gtk.Align.CENTER, width_request=160)
         self.level_row.add_suffix(self.level_bar)
         self.level_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-        self.home_rows = {n: value_row(n) for n in ("Speed", "Accuracy", "Latest test", "Best Letter Invaders")}
+        self.home_rows = {n: value_row(n) for n in ("Speed", "Accuracy", "Latest test", "Best Letter Invasion")}
         group(page, self.level_row, *(r for r, _l in self.home_rows.values()), title="How it is going")
         self.home = Adw.Bin()
         return self.home
@@ -625,7 +625,7 @@ class Window(Adw.ApplicationWindow):
 
     def _game(self):
         page = Adw.PreferencesPage()
-        group(page, row("Letter Invaders", "Type the descending words before they land",
+        group(page, row("Letter Invasion", "Send the runaway words back before they land",
                         lambda: self.nav.push(GamePage(self)), "media-playback-start-symbolic"), title="Game")
         self.score_list = boxed_list()
         group(page, self.score_list, title="High scores")
@@ -663,7 +663,7 @@ class Window(Adw.ApplicationWindow):
                 ("Speed", speed, f"Your goal is {c.goal} WPM"), ("Accuracy", right, ""),
                 ("Latest test", f"{test['wpm']} WPM   {test['accuracy']}%" if test else "–",
                  f"{test['kind']}, {test['date']}" if test else ""),
-                ("Best Letter Invaders", str(best["score"]) if best else "–",
+                ("Best Letter Invasion", str(best["score"]) if best else "–",
                  f"Round {best.get('round', best.get('night', 1))}, {best['date']}" if best else "")):
             r, label = self.home_rows[name]
             label.set_text(value)
