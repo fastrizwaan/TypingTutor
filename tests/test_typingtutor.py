@@ -529,6 +529,26 @@ class Game(unittest.TestCase):
             what = b.tick(.1)
         self.assertEqual((what, b.lives), ("over", 0))
 
+    def test_mail_coaches_come_from_both_sides_and_cost_nothing(self):
+        from typingtutor.game import Battle
+        b = Battle(fresh().writer, rng=random.Random(4))
+        b.round, sides = 3, set()
+        for _ in range(300):
+            b.invaders = []
+            coach = b._spawn()
+            if coach.kind != "coach":
+                continue
+            sides.add(coach.vx > 0)
+            b.invaders, b.to_come, lives, time = [coach], 1, b.lives, 0
+            b.wait = 1e9
+            while b.invaders:
+                self.assertTrue(0 <= coach.x <= 1)
+                b.tick(.1)
+                time += .1
+            self.assertTrue(11 < time < 14, time)
+            self.assertEqual((b.lives, b.misses, b.score), (lives, 0, 0))
+        self.assertEqual(sides, {True, False})
+
     def test_tunes(self):
         from typingtutor.sound import LEVEL, MUSIC, RATE, TUNES, render
         self.assertEqual(set(TUNES), {"firecracker", "coach", "landed", "hit", "miss"})

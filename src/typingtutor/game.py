@@ -29,6 +29,11 @@ class Invader:
         self.typed = 0
 
     @property
+    def progress(self):
+        """How much of its way it has gone, 0 to 1; Mail Coaches come from either side."""
+        return self.y if self.kind != "coach" else self.x if self.vx > 0 else 1 - self.x
+
+    @property
     def points(self):
         return 50 if self.kind == "firecracker" else word_score(self.word) * (2 if self.kind == "coach" else 1)
 
@@ -64,7 +69,8 @@ class Battle:
         special = any(i.kind != "word" for i in self.invaders)     # one at a time: each has its own tune
         roll = self.rng.random()
         if self.round >= 3 and roll < .12 and not special:
-            return Invader(self._word(), 0.0, 0.05, 0.11 + .01 * self.round, 0, "coach")
+            x, vx = self.rng.choice(((0.0, speed), (1.0, -speed)))     # crosses as slowly as a word falls
+            return Invader(self._word(), x, 0.05, vx, 0, "coach")
         if self.round >= 2 and roll < .32 and not special:
             return Invader(self.rng.choice(self._known_keys()), self.rng.random(), 0, 0, speed * 2.2, "firecracker")
         return Invader(self._word(), self.rng.random(), 0, 0, speed * self.rng.uniform(.85, 1.15))
@@ -81,7 +87,7 @@ class Battle:
         for i in list(self.invaders):
             i.x += i.vx * dt
             i.y += i.vy * dt
-            if i.kind == "coach" and i.x >= 1:       # escaped, no harm done
+            if i.kind == "coach" and i.progress >= 1:       # escaped, no harm done
                 self._remove(i)
             elif i.y >= 1:
                 self._remove(i)
@@ -102,7 +108,7 @@ class Battle:
         """Returns True for a hit."""
         if not self.target:
             fits = [i for i in self.invaders if i.word[0] == c]
-            self.target = max(fits, key=lambda i: i.y + (i.x if i.kind == "coach" else 0), default=None)
+            self.target = max(fits, key=lambda i: i.progress, default=None)
         t = self.target
         if not t or t.word[t.typed] != c:
             self.misses += 1
@@ -140,7 +146,7 @@ class Sky(Gtk.Widget):
 
     def __init__(self):
         super().__init__(hexpand=True, vexpand=True)
-        self.battle = None
+        self.battle, self.odd = None, False
         self.set_overflow(Gtk.Overflow.HIDDEN)
         self.update_property([Gtk.AccessibleProperty.LABEL], ["Falling words"])
 
@@ -154,6 +160,11 @@ class Sky(Gtk.Widget):
         red, blue = error_colour(), accent()
         if self.get_root().has_css_class("deep") and ink.red > .9:      # white words on a strong colour
             red, blue = rgba("#ffd0c8"), rgba("#ffe27a")
+        # GTK repaints only what has changed, but letters between pixels reach a little beyond the area it
+        # allows them, and would leave streaks. An unseen sheet that is always new has it repaint everything.
+        self.odd = not self.odd
+        unseen = rgba("rgba(255,255,255,0)" if self.odd else "rgba(0,0,0,0)")
+        snap.append_color(unseen, Graphene.Rect().init(0, 0, w, h))
         snap.append_color(faded(ink, .3), Graphene.Rect().init(0, ground, w, 2))
         if not self.battle:
             return
