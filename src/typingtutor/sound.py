@@ -1,7 +1,7 @@
 """PC speaker tunes: one square-wave voice, timed by the 18.2 Hz clock tick.
 
 The ship's tune is the finale of Rossini's William Tell overture (1829, public domain), set here from
-the first violins' part in the full score. The other sounds are after Typing Tutor 4."""
+the first violins' part in the full score."""
 import array
 import threading
 

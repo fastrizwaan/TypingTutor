@@ -22,6 +22,5 @@ modules:
           - build
           - dist
           - tests
-          - extras
           - flatpak
           - TypingTutor.flatpak

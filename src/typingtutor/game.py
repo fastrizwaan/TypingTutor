@@ -1,6 +1,6 @@
-"""Letter Invasion, rebuilt from Typing Tutor 4.
+"""Letter Invasion, a game of falling words.
 
-Scoring is the original's: 10 points for a word's first letter, 20 for the second and
+Scoring: 10 points for a word's first letter, 20 for the second and
 so on; a miss costs 10; Boomlets are worth 50; a Word Ship counts double.
 """
 import datetime
