@@ -132,7 +132,7 @@ class Tally:
 
 class Course:
     SAVED = ("name", "started", "goal", "drills", "length", "sound", "show_keyboard", "double_space", "phrases", "theme",
-             "flush", "sidebar_left", "deep", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores", "course_id", "finished")
+             "flush", "sidebar_left", "deep", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores", "start_round", "course_id", "finished")
 
     def __init__(self, path=None, rng=None):
         self.path = Path(path) if path else new_student_path()
@@ -160,6 +160,7 @@ class Course:
         self.session, self.history = Tally(), Tally()
         self.pad_session, self.pad_history = Tally(), Tally()
         self.tests, self.scores = [], []
+        self.start_round = 1                       # of Letter Invasion
         self.course_id, self.finished = "", {}      # the course chosen from courses.py, and exercises done in each
         self.prepare()
 

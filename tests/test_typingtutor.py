@@ -549,6 +549,16 @@ class Game(unittest.TestCase):
             self.assertEqual((b.lives, b.misses, b.score), (lives, 0, 0))
         self.assertEqual(sides, {True, False})
 
+    def test_a_game_can_start_at_a_later_round_and_it_is_remembered(self):
+        from typingtutor.game import Battle
+        c = fresh()
+        self.assertEqual(c.start_round, 1)
+        b = Battle(c.writer, start=5)
+        self.assertEqual((b.round, b.to_come), (5, 30))
+        c.start_round = 5
+        c.save()
+        self.assertEqual(Course(c.path).start_round, 5)
+
     def test_tunes(self):
         from typingtutor.sound import LEVEL, MUSIC, RATE, TUNES, render
         self.assertEqual(set(TUNES), {"firecracker", "coach", "landed", "hit", "miss"})

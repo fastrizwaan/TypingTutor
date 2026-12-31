@@ -19,7 +19,7 @@ The lessons teach letters, numbers and simple punctuation. When you want a chall
 A test is a longer piece of text, and its result is kept in your report. The stories are good for finding your everyday speed. You can also open any plain text file of your own.
 
 # Letter Invasion
-The letters have broken out of the library. Type each falling word before it reaches the ground, or lose one of your five shields. The first letter of a word is worth 10 points, the second adds 20, the third 30, and so on; each miss deducts 10 points. Firecrackers are worth 50 points, and Mail Coaches galloping across the top count double.
+Choose the round to start at, from 1 to 9: later rounds are faster and bring more words. The letters have broken out of the library. Type each falling word before it reaches the ground, or lose one of your five shields. The first letter of a word is worth 10 points, the second adds 20, the third 30, and so on; each miss deducts 10 points. Firecrackers are worth 50 points, and Mail Coaches galloping across the top count double.
 
 # Making it yours
 The word lists and sentence patterns are ordinary text files. The folder is shown in the project's README. Add your friends, your cat or your favourite soup, and they will soon be up to no good in your lessons.

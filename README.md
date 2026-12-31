@@ -30,7 +30,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - Separate progress for everyone who shares the computer.
 
 **Letter Invasion**
-- An arcade typing game where you type falling words before they hit the ground, dodging fast Firecrackers and catching Mail Coaches.
+- An arcade typing game where you type falling words before they hit the ground, dodging fast Firecrackers and catching Mail Coaches. You can start at any round from 1 to 9.
 - Scoring builds with each letter (10, 20, 30, … points), Firecrackers earn 50 points, Mail Coaches count double, and every typo costs 10 points.
 
 **Preferences**

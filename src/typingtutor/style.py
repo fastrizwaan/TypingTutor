@@ -159,6 +159,7 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 .people > row:selected { background-color: color-mix(in srgb, %(accent)s 22%%, %(card)s); color: %(fg)s; }
 .page-title { margin: 10px 14px 4px; }
 .brand { font-weight: bold; }
+toggle-group.rounds > toggle { min-width: 24px; padding-left: 4px; padding-right: 4px; }
 .me > button { padding: 3px 8px 3px 4px; border-radius: 99px; color: %(frame_fg)s; }
 
 .pages > button:checked { background-color: %(fill)s; color: #ffffff; }

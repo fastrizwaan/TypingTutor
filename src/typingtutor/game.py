@@ -17,6 +17,7 @@ from .pages import char_of
 from .widgets import accent, draw_text, error_colour, faded, rgba
 
 LIVES = 5
+STARTS = 9                                          # a game may begin at any round up to this
 
 
 def word_score(word):
@@ -41,10 +42,10 @@ class Invader:
 class Battle:
     """Rules only; positions run from 0 to 1 in both directions."""
 
-    def __init__(self, writer, say=lambda _event: None, rng=None):
+    def __init__(self, writer, say=lambda _event: None, rng=None, start=1):
         self.writer, self.say, self.rng = writer, say, rng or random.Random()
         self.score = self.hits = self.misses = 0
-        self.lives, self.round = LIVES, 0
+        self.lives, self.round = LIVES, start - 1
         self.words = []
         self.next_round()
 
@@ -228,7 +229,20 @@ class GamePage(Adw.NavigationPage):
         self.panel = Adw.StatusPage()
         self.button = Gtk.Button(halign=Gtk.Align.CENTER, css_classes=["pill", "suggested-action"])
         self.button.connect("clicked", lambda _b: self.go())
-        self.panel.set_child(self.button)
+        self.rounds = Adw.ToggleGroup(halign=Gtk.Align.CENTER, homogeneous=True, css_classes=["rounds"],
+                                      tooltip_text="Or press a number")
+        for n in range(1, STARTS + 1):
+            self.rounds.add(Adw.Toggle(name=str(n), label=str(n)))
+        self.rounds.set_active_name(str(min(STARTS, max(1, self.course.start_round))))
+        self.rounds.connect("notify::active-name", lambda *_a: self._chosen())
+        self.hint = Gtk.Label(css_classes=["dim-label"], wrap=True, justify=Gtk.Justification.CENTER)
+        self.chooser = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        for w in (Gtk.Label(label="Start at round", css_classes=["heading"]), self.rounds, self.hint):
+            self.chooser.append(w)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        box.append(self.chooser)
+        box.append(self.button)
+        self.panel.set_child(box)
         self.stack.add_child(self.panel)
         self.stack.add_child(game)
         self.game = game
@@ -247,15 +261,26 @@ class GamePage(Adw.NavigationPage):
         self.app.speaker.hush() if event == "quiet" else self.app.speaker.play(event)
 
     def new_game(self):
-        self.course.prepare()
-        self.battle = self.sky.battle = Battle(self.course.writer, self._say)
-        self._panel("Letter Invasion", "\n\n".join(INTRO), "Begin Round 1", self.play)
+        self._panel("Letter Invasion", "\n\n".join(INTRO), "", self._begin, True)
 
-    def _panel(self, title, text, label, go):
+    @property
+    def start(self):
+        return int(self.rounds.get_active_name())
+
+    def _chosen(self):
+        n = self.start
+        self.hint.set_text("Falling words" if n == 1 else "Falling words and Firecrackers" if n == 2 else
+                           "Falling words, Firecrackers and Mail Coaches" + (", at full tilt" if n > 6 else ""))
+        self.button.set_label(f"Begin Round {n}")
+
+    def _panel(self, title, text, label, go, choose=False):
         self._stop()
+        self.chooser.set_visible(choose)
         self.panel.set_title(title)
         self.panel.set_description(text)
         self.button.set_label(label)
+        if choose:
+            self._chosen()
         self.go = go
         self.stack.set_visible_child(self.panel)
         self.button.grab_focus()
@@ -310,11 +335,14 @@ class GamePage(Adw.NavigationPage):
         total = b.hits + b.misses
         self._panel("The Letters Have Landed", "The town will be reading nonsense by breakfast. "
                     f"The library needs its night typist back!\n\nScore: {b.score}\nRound: {b.round}\n"
-                    f"Accuracy: {100 * b.hits // total if total else 0}%", "Play Another Game", self._again)
+                    f"Accuracy: {100 * b.hits // total if total else 0}%", "", self._begin, True)
 
-    def _again(self):
+    def _begin(self):
+        if self.course.start_round != self.start:
+            self.course.start_round = self.start
+            self.course.save()
         self.course.prepare()
-        self.battle = self.sky.battle = Battle(self.course.writer, self._say)
+        self.battle = self.sky.battle = Battle(self.course.writer, self._say, start=self.start)
         self.play()
 
     def _key(self, _c, keyval, _code, state):
@@ -324,6 +352,9 @@ class GamePage(Adw.NavigationPage):
             self.app.nav.pop()
             return True
         if self.stack.get_visible_child() is not self.game:
+            if self.chooser.get_visible() and char_of(keyval) in list("123456789"):
+                self.rounds.set_active_name(char_of(keyval))
+                return True
             return False
         c = char_of(keyval)
         if c in ("\b", "\n", " "):
