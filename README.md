@@ -30,8 +30,8 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - Separate progress for everyone who shares the computer.
 
 **Letter Invasion**
-- An arcade typing game where you type falling words before they hit the ground, dodging fast Boomlets and catching Word Ships.
-- Scoring builds with each letter (10, 20, 30, … points), Boomlets earn 50 points, Word Ships count double, and every typo costs 10 points.
+- An arcade typing game where you type falling words before they hit the ground, dodging fast Firecrackers and catching Mail Coaches.
+- Scoring builds with each letter (10, 20, 30, … points), Firecrackers earn 50 points, Mail Coaches count double, and every typo costs 10 points.
 
 **Preferences**
 - A choice of twelve themes, dark and light, including GNOME's own colours, or one that follows the system's light or dark style and accent colour, and of two layouts: a page set into the window, or one that reaches its edges. The sidebar can be on either side, and lessons can take its colour.

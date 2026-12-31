@@ -1,6 +1,6 @@
 """PC speaker tunes: one square-wave voice, timed by the 18.2 Hz clock tick.
 
-The ship's tune is the finale of Rossini's William Tell overture (1829, public domain), set here from
+The Mail Coach's tune is the finale of Rossini's William Tell overture (1829, public domain), set here from
 the first violins' part in the full score."""
 import array
 import threading
@@ -8,7 +8,7 @@ import threading
 CLOCK, TICK = 1193180, 65536 / 1193180
 RATE, LEVEL = 22050, 4500
 SINK = "autoaudiosink"
-MUSIC = ("boomlet", "ship")
+MUSIC = ("firecracker", "coach")
 
 # bars of 2/4 in E major, begun by two notes: a plain note is a semiquaver, "-" a short quaver, "=" longer
 GALOP = """
@@ -30,12 +30,20 @@ def score(text, beats, up=0):
     return notes
 
 
+def fuse():
+    """A burning fuse: a tick-tock that climbs and quickens until it goes off."""
+    steps, notes = "E3 G3 A3 B3 D4 E4 G4 A4 B4 D5 E5 G5 A5 B5 D6 E6".split(), []
+    for i, (tick, tock) in enumerate(zip(steps, steps[1:])):
+        notes += score(f"{tick}- {tock}-", 70 + 9 * i)
+    return notes
+
+
 TUNES = {
-    "boomlet": [[603, 2], [0, 0], [639, 2], [0, 0], [677, 2], [0, 0], [718, 2], [0, 0], [760, 2], [0, 0], [806, 2], [0, 0], [854, 2], [0, 0], [898, 2], [0, 0], [958, 2], [0, 0], [1015, 2], [0, 0], [1076, 2], [0, 0], [1140, 2], [0, 0], [1207, 2], [0, 0], [1279, 2], [0, 0], [1355, 2], [0, 0], [1436, 2], [0, 0], [1521, 2], [0, 0], [1612, 2], [0, 0], [1708, 2], [0, 0], [1796, 2], [0, 0], [1917, 2], [0, 0], [2031, 2], [0, 0], [2152, 2], [0, 0], [2280, 2], [0, 0], [2415, 2], [0, 0], [2559, 2], [0, 0], [2711, 2], [0, 0], [2873, 2], [0, 0], [3043, 2], [0, 0], [3224, 2], [0, 0], [3416, 2], [0, 0], [3592, 2], [0, 0], [3835, 2], [0, 0], [4063, 2], [0, 0], [4304, 2], [0, 0], [4560, 2], [0, 0], [4831, 2], [0, 0], [5119, 2], [0, 0], [5423, 2], [0, 0], [5746, 2], [0, 0], [6087, 2], [0, 0], [6449, 2], [0, 0], [6833, 2], [0, 0], [7185, 2], [0, 0], [7670, 2], [0, 0], [8126, 2], [0, 0], [8609, 2], [0, 0], [9121, 2], [0, 0], [9663, 2], [0, 0], [10238, 2], [0, 0], [10847, 2], [0, 0], [11492, 2], [0, 0], [12176, 2], [0, 0], [12900, 2], [0, 0], [13667, 2], [0, 0], [14370, 2], [0, 0], [15340, 2], [0, 0], [16253, 2], [0, 0], [17220, 2], [0, 0], [18244, 2], [0, 0], [19329, 2], [0, 0], [20476, 2], [0, 0], [21694, 2], [0, 0], [22985, 2], [0, 0], [24355, 2], [0, 0], [25804, 2], [0, 0], [27335, 2], [0, 0], [28744, 2], [0, 0], [30680, 2], [0, 0], [32511, 2], [0, 0], [34445, 2], [0, 0], [36488, 2], [0, 0]],
-    "ship": score(GALOP, 152) + score(GALOP, 152, up=2),
-    "landed": [[18241, 1], [0, 0], [16251, 1], [0, 0], [14478, 1], [0, 0]],
-    "hit": [[1809, 1], [0, 0], [2031, 1], [0, 0], [2280, 1], [0, 0]],
-    "miss": [[1140, 1], [0, 0]],
+    "firecracker": fuse(),
+    "coach": score(GALOP, 152) + score(GALOP, 152, up=2),
+    "landed": score("B3 F3 B2==", 220),                # tumbles down
+    "hit": score("E5 B5", 220),                        # hops up
+    "miss": score("D#4 A3", 430),                      # a short, low stumble
 }
 
 

@@ -1,7 +1,7 @@
 """Letter Invasion, a game of falling words.
 
 Scoring: 10 points for a word's first letter, 20 for the second and
-so on; a miss costs 10; Boomlets are worth 50; a Word Ship counts double.
+so on; a miss costs 10; Firecrackers are worth 50; a Mail Coach counts double.
 """
 import datetime
 import random
@@ -30,7 +30,7 @@ class Invader:
 
     @property
     def points(self):
-        return 50 if self.kind == "boomlet" else word_score(self.word) * (2 if self.kind == "ship" else 1)
+        return 50 if self.kind == "firecracker" else word_score(self.word) * (2 if self.kind == "coach" else 1)
 
 
 class Battle:
@@ -64,9 +64,9 @@ class Battle:
         special = any(i.kind != "word" for i in self.invaders)     # one at a time: each has its own tune
         roll = self.rng.random()
         if self.round >= 3 and roll < .12 and not special:
-            return Invader(self._word(), 0.0, 0.05, 0.11 + .01 * self.round, 0, "ship")
+            return Invader(self._word(), 0.0, 0.05, 0.11 + .01 * self.round, 0, "coach")
         if self.round >= 2 and roll < .32 and not special:
-            return Invader(self.rng.choice(self._known_keys()), self.rng.random(), 0, 0, speed * 2.2, "boomlet")
+            return Invader(self.rng.choice(self._known_keys()), self.rng.random(), 0, 0, speed * 2.2, "firecracker")
         return Invader(self._word(), self.rng.random(), 0, 0, speed * self.rng.uniform(.85, 1.15))
 
     def tick(self, dt):
@@ -81,7 +81,7 @@ class Battle:
         for i in list(self.invaders):
             i.x += i.vx * dt
             i.y += i.vy * dt
-            if i.kind == "ship" and i.x >= 1:       # escaped, no harm done
+            if i.kind == "coach" and i.x >= 1:       # escaped, no harm done
                 self._remove(i)
             elif i.y >= 1:
                 self._remove(i)
@@ -102,7 +102,7 @@ class Battle:
         """Returns True for a hit."""
         if not self.target:
             fits = [i for i in self.invaders if i.word[0] == c]
-            self.target = max(fits, key=lambda i: i.y + (i.x if i.kind == "ship" else 0), default=None)
+            self.target = max(fits, key=lambda i: i.y + (i.x if i.kind == "coach" else 0), default=None)
         t = self.target
         if not t or t.word[t.typed] != c:
             self.misses += 1
@@ -160,17 +160,17 @@ class Sky(Gtk.Widget):
         for i in self.battle.invaders:
             lay = self.create_pango_layout(i.word)
             f = Pango.FontDescription("monospace bold")
-            f.set_absolute_size((26 if i.kind == "boomlet" else 20) * Pango.SCALE)
+            f.set_absolute_size((26 if i.kind == "firecracker" else 20) * Pango.SCALE)
             lay.set_font_description(f)
             tw, th = lay.get_pixel_size()
-            if i.kind == "ship":
+            if i.kind == "coach":
                 x, y = -tw + i.x * (w + tw), 10
             else:
                 x, y = 8 + i.x * max(0, w - tw - 16), i.y * (ground - th)
-            colour = {"word": ink, "boomlet": red, "ship": blue}[i.kind]
+            colour = {"word": ink, "firecracker": red, "coach": blue}[i.kind]
             if i is self.battle.target:
                 snap.append_color(faded(blue, .22), Graphene.Rect().init(x - 5, y - 2, tw + 10, th + 4))
-            if i.kind == "ship":
+            if i.kind == "coach":
                 snap.append_color(faded(blue, .6), Graphene.Rect().init(x, y + th + 2, tw, 2))
             draw_text(snap, lay, x, y, faded(colour, .3) if i.typed else colour)
             if i.typed:
@@ -188,10 +188,10 @@ INTRO = [
     ("A word's first letter is worth 10 points, the second 20, the third 30, and so on. "
      "Every typo costs 10 points.")]
 NEWS = {
-    2: "The letters have found the fireworks cupboard! Boomlets are single letters with a lit fuse. They "
+    2: "The letters have found the fireworks cupboard! Firecrackers are single letters with a lit fuse. They "
        "fall fast, and putting one out is worth 50 points.",
-    3: "Help is on its way, but not for you. Word Ships are racing across the sky with fresh letters, "
-       "playing their own marching tune. Stop one before it gets away for double the word's points.",
+    3: "Help is on its way, but not for you. Mail Coaches are galloping across the sky with fresh letters, "
+       "to a tune of their own. Stop one before it gets away for double the word's points.",
     4: "The town is waking up. Somebody has already found a street sign that says POTS instead of STOP. "
        "Keep typing!",
     5: "The vowels are tired and want to go home. The consonants won't hear of it, and are coming down "

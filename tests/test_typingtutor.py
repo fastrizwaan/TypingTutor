@@ -484,7 +484,7 @@ class Game(unittest.TestCase):
             if b.invaders and rng.random() < .04:
                 inv = b.target or rng.choice(b.invaders)
                 b.type(inv.word[inv.typed])
-        self.assertLessEqual({"boomlet", "ship", "quiet", "landed", "hit"}, set(said))
+        self.assertLessEqual({"firecracker", "coach", "quiet", "landed", "hit"}, set(said))
         b.type("\x7f")
         self.assertEqual(said[-1], "miss")
         self.assertLessEqual(b.lives, LIVES)
@@ -495,7 +495,7 @@ class Game(unittest.TestCase):
             c = fresh(n)
             c.go_to(LETTERS[:n])
             b = Battle(c.writer, rng=random.Random(n))
-            b.round = 3                         # words, boomlets and ships
+            b.round = 3                         # words, firecrackers and coaches
             seen, kinds = set(), set()
             for _ in range(400):
                 b.invaders = []
@@ -504,7 +504,7 @@ class Game(unittest.TestCase):
                 kinds.add(inv.kind)
             self.assertLessEqual(seen, set(LETTERS[:n]))
             self.assertGreaterEqual(seen, set(LETTERS[:n]) - {";"})
-            self.assertEqual(kinds, {"word", "boomlet", "ship"})
+            self.assertEqual(kinds, {"word", "firecracker", "coach"})
 
     def test_scoring_and_the_end(self):
         from typingtutor.game import Battle, Invader, word_score
@@ -517,11 +517,11 @@ class Game(unittest.TestCase):
         self.assertEqual((b.score, b.invaders), (60, []))
         self.assertFalse(b.type("z"))
         self.assertEqual(b.score, 50)
-        b.invaders = [Invader("fad", .5, .1, 0, .1, "ship")]
+        b.invaders = [Invader("fad", .5, .1, 0, .1, "coach")]
         for ch in "fad":
             self.assertTrue(b.type(ch))
         self.assertEqual(b.score, 50 + 120)
-        b.invaders = [Invader("k", .5, .1, 0, .1, "boomlet")]
+        b.invaders = [Invader("k", .5, .1, 0, .1, "firecracker")]
         self.assertTrue(b.type("k"))
         self.assertEqual(b.score, 50 + 120 + 50)
         what = None
@@ -531,7 +531,7 @@ class Game(unittest.TestCase):
 
     def test_tunes(self):
         from typingtutor.sound import LEVEL, MUSIC, RATE, TUNES, render
-        self.assertEqual(set(TUNES), {"boomlet", "ship", "landed", "hit", "miss"})
+        self.assertEqual(set(TUNES), {"firecracker", "coach", "landed", "hit", "miss"})
         for name, tune in TUNES.items():
             s = render(tune)
             self.assertTrue(1000 < max(s) < 2 * LEVEL, name)
