@@ -4,7 +4,7 @@ Sit up, rest your fingers lightly on the home row, and look at the screen. Slow 
 
 # Courses
 On starting, choose your name, or add a new one. The Welcome page then shows your course and how you are doing; to change to another student, press your picture at the top of the sidebar or, in a small window, choose Change Student in the menu. Next, choose a course; the app remembers it for next time, and you can change it on the Course page whenever you like.
-Touch Typing teaches the letters and common marks, a few keys in each lesson. Speed Building is for those who know the letters. The extra courses have numbers, special marks, the number pad and stories. Lessons in these are made of short exercises, and a tick shows what you have finished. You can do them in any order.
+Touch Typing teaches the letters and common marks, a few keys in each lesson. Speed Building is for those who know the letters. The extra courses have numbers, special marks, the number pad and stories. Lessons in these are made of short exercises, and a tick shows what you have finished. You can do them in any order. Above the lessons and exercises you can see where you are, and Back takes you one step towards the list of courses. Leave, at the top of every exercise, brings you back to its lesson.
 At Your Own Pace has no list of lessons. It decides what comes next from how you type, as described below.
 
 # Lessons at your own pace

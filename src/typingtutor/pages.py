@@ -78,7 +78,11 @@ class TypingPage(Adw.NavigationPage):
         self.app, self.course = app, app.course
         self.run, self.finished, self.after_message, self.quiet_until = None, None, None, 0
         view = Adw.ToolbarView(css_classes=["content-panel"], overflow=Gtk.Overflow.HIDDEN)
-        header = Adw.HeaderBar()
+        header = Adw.HeaderBar(show_back_button=False)       # one that says what it does is easier to find
+        leave = Gtk.Button(child=Adw.ButtonContent(icon_name="go-previous-symbolic", label="Leave"),
+                           tooltip_text="Stop here and go back (Escape)", focus_on_click=False)
+        leave.connect("clicked", lambda _b: self.close())
+        header.pack_start(leave)
         self.heading = Adw.WindowTitle(title=name)
         header.set_title_widget(self.heading)
         view.add_top_bar(header)
@@ -347,10 +351,12 @@ class ExercisePage(TypingPage):
 
     def open(self, lesson, step):
         self.lesson, self.step, self.runs = lesson, step, []
+        self.app.place = ("lesson", lesson)        # where leaving leads
         self.course.started = True
         self.result.set_text("")
         number = self.info.lessons.index(lesson) + 1
-        self.heading.set_subtitle(f"Lesson {number}: {lesson_title(self.info, lesson)} · {courses.STEPS[step]}")
+        self.heading.set_subtitle(f"Lesson {number}: {lesson_title(self.info, lesson)} · {courses.STEPS[step]}"
+                                  + (f", {lesson.steps.index(step) + 1} of {len(lesson.steps)}" if len(lesson.steps) > 1 else ""))
         if step == "keys" and lesson.capitals:
             self.show_message("Capital Letters", CAPITALS, self.new_keys, "D")
         elif step == "keys" and lesson is courses.TOUCH.lessons[0]:
@@ -406,7 +412,7 @@ class ExercisePage(TypingPage):
             if not courses.next_exercise(c, info):
                 heading = f"{info.title}: Course Finished"
         after = courses.following(info, lesson, step)
-        buttons = [("Again", lambda: self.open(lesson, step)), ("Finish", self.close)]
+        buttons = [("Again", lambda: self.open(lesson, step)), ("Back to Lesson", self.close)]
         if after:
             label = f"Next: {courses.STEPS[after[1]]}" if after[0] is lesson else "Next Lesson"
             # after many slips, trying again is the first thing offered

@@ -122,7 +122,7 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
 /* With no header above them (bare), pages need room at the top; it scrolls away with the page. */
 .main-window.bare .content-panel.beside viewport > clamp { margin-top: 24px; }
 
-.main-window.bare .content-panel.beside .pages { margin-top: 24px; }
+.main-window.bare .content-panel.beside .pages, .main-window.bare .content-panel.beside .trail { margin-top: 24px; }
 .main-window.bare .content-panel.beside .paged viewport > clamp { margin-top: 0; }
 
 .main-window .card, .main-window list.boxed-list {

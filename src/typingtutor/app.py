@@ -164,6 +164,8 @@ class Window(Adw.ApplicationWindow):
             r.name = page.get_name()
             self.side.append(r)
         self.side.connect("row-selected", lambda _l, r: r and self.tabs.set_visible_child_name(r.name))
+        # pressing Course always leads to one's own course, also from a lesson or the choice of courses
+        self.side.connect("row-activated", lambda _l, r: r.name == "lessons" and self.show_study("course"))
         self.side_rows[self.MORE[0][0]].add_css_class("apart")
         brand = Gtk.Box(spacing=10, margin_start=14, margin_end=14, margin_top=12, margin_bottom=18)
         brand.append(Gtk.Image(icon_name=APP_ID, pixel_size=32))
@@ -233,6 +235,9 @@ class Window(Adw.ApplicationWindow):
         name = self.tabs.get_visible_child_name()
         if self.tab == "preferences" != name:
             self._settle()
+        if self.tab == "lessons" != name:
+            self.place = ("course",)
+            self._show_study()
         self.tab = name
         if name in self.extras:                    # made afresh, to show things as they are now
             self.tabs.get_visible_child().set_child(self.extras[name]())
@@ -396,8 +401,52 @@ class Window(Adw.ApplicationWindow):
     def _lessons(self):
         """The choice of courses, the lessons of one, or the exercises of a lesson: see show_study()."""
         self.place, self.study_focus = ("course",), None
-        self.pace_page, self.study = self._pace(), Adw.Bin()
-        return self.study
+        self.pace_page, self.study = self._pace(), Adw.Bin(css_classes=["paged"], vexpand=True)
+        self.trail = Gtk.Box(spacing=2)
+        self.trail_view = Adw.Clamp(child=self.trail, maximum_size=600, margin_start=12, margin_end=12,
+                                    css_classes=["trail"])
+        both = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        both.append(self.trail_view)
+        both.append(self.study)
+        keys = Gtk.ShortcutController()
+        for key in ("Escape", "<Alt>Left"):
+            keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(key),
+                                               Gtk.CallbackAction.new(lambda *_a: self._up())))
+        both.add_controller(keys)
+        return both
+
+    def _show_trail(self, what, info, lesson=None):
+        """Above the page, where it is, as in Courses › Touch Typing › Lesson 2, and a button to go back."""
+        while child := self.trail.get_first_child():
+            self.trail.remove(child)
+        way = [("Courses", ("choose",))]
+        if what == "pace":
+            way.append((courses.PACE.title, ("pace",)))
+        elif what != "choose":
+            way.append((info.title, ("course",)))
+        if lesson:
+            way.append((f"Lesson {info.lessons.index(lesson) + 1}", ("lesson", lesson)))
+        self.up = way[-2][1] if len(way) > 1 else None
+        self.trail_view.set_visible(bool(self.up))
+        if not self.up:
+            return
+        back = Gtk.Button(child=Adw.ButtonContent(icon_name="go-previous-symbolic", label="Back"), margin_end=8)
+        back.connect("clicked", lambda _b: self._up())
+        self.trail.append(back)
+        for label, place in way[:-1]:
+            b = Gtk.Button(label=label, css_classes=["flat"])
+            b.connect("clicked", lambda _b, place=place: self.show_study(*place))
+            self.trail.append(b)
+            self.trail.append(Gtk.Label(label="›", css_classes=["dim-label"]))
+        self.trail.append(Gtk.Label(label=way[-1][0], css_classes=["heading"], margin_start=8,
+                                    ellipsize=Pango.EllipsizeMode.END))
+
+    def _up(self):
+        """One step back towards the courses."""
+        if not self.up:
+            return False
+        self.show_study(*self.up)
+        return True
 
     def show_study(self, *place):
         """("choose",), ("course",), ("lesson", lesson) or ("pace",)."""
@@ -423,6 +472,7 @@ class Window(Adw.ApplicationWindow):
             page = self.pace_page
         else:
             page = {"choose": self._choice, "course": self._course, "lesson": self._exercises}[what](*more)
+        self._show_trail(what, info, *more)
         if self.study.get_child() is not page:
             self.study.set_child(page)
 
@@ -497,7 +547,7 @@ class Window(Adw.ApplicationWindow):
             info = some[pick.get_selected()]
             about.set_label(info.about)
             far.set_label(self._how_far(info) if len(some) > 1 else "")
-            go.set_label("Continue" if courses.begun(self.course, info) or info is chosen else "Start")
+            go.set_label("Back to This Course" if info is chosen else "Open This Course")
 
         def start(_b):
             self.course.course_id = some[pick.get_selected()].id
@@ -554,7 +604,7 @@ class Window(Adw.ApplicationWindow):
                 if n + 1 < len(info.lessons) else ("Start Again", go[1])
         head, self.study_focus = self._study_head(
             f"Lesson {n + 1}: {lesson_title(info, lesson)}", info.title,
-            go, ("All Lessons", lambda: self.show_study("course")))
+            go)
         group(page, head)
         steps = boxed_list()
         for i, s in enumerate(lesson.steps, 1):
@@ -575,8 +625,7 @@ class Window(Adw.ApplicationWindow):
     def _pace(self):
         """Lessons that follow the student instead of a list."""
         page = Adw.PreferencesPage()
-        head, self.pace_go = self._study_head(courses.PACE.title, "", ("Next Lesson", self.open_lesson),
-                                              ("All Courses", lambda: self.show_study("choose")))
+        head, self.pace_go = self._study_head(courses.PACE.title, "", ("Next Lesson", self.open_lesson))
         group(page, head)
         self.lesson_row = row("Lesson", "", self.open_lesson)
         group(page, self.lesson_row,
@@ -779,6 +828,7 @@ class Window(Adw.ApplicationWindow):
             self.show_study("choose")
 
     def open_exercise(self, info, lesson, step):
+        self.tabs.set_visible_child_name("lessons")          # so that one always comes back to the lesson
         self.nav.push(ExercisePage(self, info, lesson, step))
 
     def open_lesson(self):
