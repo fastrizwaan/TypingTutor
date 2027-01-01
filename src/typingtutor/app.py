@@ -15,7 +15,7 @@ from .pages import (HERE, ExercisePage, KeypadPage, LessonPage, OneKeyPage, Plac
                     lesson_title, simpler, stories)
 from .sound import Speaker
 from .welcome import NewStudentPage, StudentsPage, after_painting
-from .widgets import KeyGraph, KeyMap, MapLegend, TestGraph, ThemePreview, legend
+from .widgets import KeyboardChart, KeyGraph, KeyMap, MapLegend, TestGraph, ThemePreview, legend
 
 WEBSITE = "https://github.com/fastrizwaan/TypingTutor"
 
@@ -226,6 +226,7 @@ class Window(Adw.ApplicationWindow):
         (self.remove_css_class if header else self.add_css_class)("bare")
         for p in self.previews:
             p.set_layout(c.flush, c.sidebar_left)
+        KeyboardChart.swap(c.swap_light, c.swap_dark)
 
     def _tab_changed(self):
         name = self.tabs.get_visible_child_name()
@@ -302,6 +303,7 @@ class Window(Adw.ApplicationWindow):
         """A course for someone new, which looks as the window does now."""
         c, old = Course(), self.course
         c.theme, c.flush, c.sidebar_left, c.deep = self._theme(), old.flush, old.sidebar_left, old.deep
+        c.swap_light, c.swap_dark = old.swap_light, old.swap_dark
         return c
 
     def add_student(self, name):
@@ -893,6 +895,12 @@ class Window(Adw.ApplicationWindow):
               switch("Sidebar on the left", "", "sidebar_left"),
               switch("Sidebar colour in lessons", "A darker background for lessons, tests and the game, in light themes",
                      "deep"), title="Layout")
+        sample = KeyboardChart()
+        sample.set_margin_top(12)
+        sample.show_key("J")
+        group(looks, switch("Swap colours in light themes", "White keys on a coloured board", "swap_light"),
+              switch("Swap colours in dark themes", "Paler keys on a darker board", "swap_dark"),
+              sample, title="Lesson keyboard")
         group(page,
               spin("Speed goal", "Words per minute", "goal", 10, 150, 5),
               spin("Drills in a lesson", "", "drills", 1, 40, 1),

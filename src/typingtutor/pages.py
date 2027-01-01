@@ -151,8 +151,7 @@ class TypingPage(Adw.NavigationPage):
     def _guide(self):
         if self.run and self.keyboard.get_visible():
             c = self.run.expected
-            self.keyboard.show_key("+" if self.pad and c == "\n" else c,
-                                   "" if self.pad or c in " \n" else home_of(c))
+            self.keyboard.show_key("+" if self.pad and c == "\n" else c)
 
     def _go_on(self):
         go, self.after_message = self.after_message, None
@@ -178,10 +177,10 @@ class TypingPage(Adw.NavigationPage):
                                       css_classes=["title-1"]))
         self.quiet_until = GLib.get_monotonic_time() + 700_000
 
-    def show_message(self, heading, paragraphs, go, key="", home=""):
+    def show_message(self, heading, paragraphs, go, key=""):
         self._new_message(heading)
         chart = KeyboardChart(self.pad)
-        chart.show_key(key, home)
+        chart.show_key(key)
         self.message.append(chart)
         for p in paragraphs:
             self.message.append(Gtk.Label(label=p, wrap=True, xalign=0))
@@ -239,7 +238,7 @@ class LessonPage(TypingPage):
     def start(self):
         self.drill, self.runs = 0, []
         if self.course.met == FIRST and not self.course.keys:
-            self.show_message("Four Keys to Begin", FIRST_KEYS, self.next_drill, "f", "")
+            self.show_message("Four Keys to Begin", FIRST_KEYS, self.next_drill, "f")
         else:
             self.next_drill()
 
@@ -248,14 +247,14 @@ class LessonPage(TypingPage):
         self.drill += 1
         new = c.advance()
         if new == "shift":
-            self.show_message("Capital Letters", CAPITALS, self.sentences, "D", "")
+            self.show_message("Capital Letters", CAPITALS, self.sentences, "D")
         elif new and new in HOME_ROW:
             c.taught()
             c.prepare()
             self.show_message(f"New home key: {key_name(new)}", [
                 f"Use your {finger_of(new)} to strike the ‘{key_name(new)}’ key. Remember to "
                 "position your fingers over the home keys and reach from there to all other parts "
-                "of the keyboard."], lambda: self.sentences(new), new, "")
+                "of the keyboard."], lambda: self.sentences(new), new)
         elif new:
             self.meet(new, lambda: (c.taught(), c.prepare(), self.sentences(new)))
         else:
@@ -352,9 +351,9 @@ class ExercisePage(TypingPage):
         number = self.info.lessons.index(lesson) + 1
         self.heading.set_subtitle(f"Lesson {number}: {lesson_title(self.info, lesson)} · {courses.STEPS[step]}")
         if step == "keys" and lesson.capitals:
-            self.show_message("Capital Letters", CAPITALS, self.new_keys, "D", "")
+            self.show_message("Capital Letters", CAPITALS, self.new_keys, "D")
         elif step == "keys" and lesson is courses.TOUCH.lessons[0]:
-            self.show_message("The Home Row", HOME_KEYS, self.new_keys, "f", "")
+            self.show_message("The Home Row", HOME_KEYS, self.new_keys, "f")
         elif step == "keys" and self.pad and number == 1:
             self.show_message("The Number Pad", KEYPAD, self.new_keys, "5")
         elif step == "keys":

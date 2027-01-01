@@ -10,8 +10,12 @@ from . import style
 FINGERS = ["little", "ring", "middle", "index", "index", "middle", "ring", "little"]
 KEY_ROWS = [("`1234567890-=", "~!@#$%^&*()_+", 0.0),
             ("qwertyuiop[]\\", "QWERTYUIOP{}|", 1.5),
-            ("asdfghjkl;'", "ASDFGHJKL:\"", 1.8),
-            ("zxcvbnm,./", "ZXCVBNM<>?", 2.3)]
+            ("asdfghjkl;'", "ASDFGHJKL:\"", 1.75),
+            ("zxcvbnm,./", "ZXCVBNM<>?", 2.25)]
+OTHER_KEYS = [("Backspace", 13, 0, 1.75), ("Tab", 0, 1, 1.5), ("Caps", 0, 2, 1.75), ("Enter", 12.75, 2, 2),
+              ("Left Shift", 0, 3, 2.25), ("Right Shift", 12.25, 3, 2.5),
+              ("Ctrl", 0, 4, 1.5), ("Super", 1.5, 4, 1), ("Alt", 2.5, 4, 1.5), (" ", 4, 4, 6.75),
+              ("Alt", 10.75, 4, 1.5), ("Menu", 12.25, 4, 1), ("Ctrl", 13.25, 4, 1.5)]
 PAD_ROWS = ["789", "456", "123", "0."]
 REACH = {"a": "`1qaz", "s": "2wsx", "d": "3edc", "f": "45rtfgvb",         # home key: keys its finger types
          "j": "67yuhjnm", "k": "8ik,", "l": "9ol.", ";": "0p;/-=[]'\\"}
@@ -32,6 +36,29 @@ def finger_of(key):
     return f"{'left' if home in 'asdf' else 'right'} {FINGERS[HOME[home]]} finger"
 
 
+def presses(c):
+    """What to press for a character: [(key, home key of the finger for it)], with any Shift last."""
+    if c == " ":
+        return [(" ", "")]                         # a thumb, which has no home key
+    if c == "\n":
+        return [("Enter", ";")]
+    home = home_of(c) if c else ""
+    if not home:
+        return []
+    for low, high, _x in KEY_ROWS:
+        if c in high:                              # Shift is for the other hand
+            shift = ("Right Shift", ";") if home in "asdf" else ("Left Shift", "a")
+            return [(low[high.index(c)], home), shift]
+    return [(c, home)]
+
+
+def pad_presses(c):
+    """The same for the number pad, where each finger has a column."""
+    if c == "+":
+        return [("+", "+")]
+    return next(([(c, {"0": "5", ".": "6"}.get(c) or "456"[row.index(c)])] for row in PAD_ROWS if c and c in row), [])
+
+
 def rgba(text):
     c = Gdk.RGBA()
     c.parse(text)
@@ -50,6 +77,14 @@ def accent():
 
 def error_colour():
     return rgba("#ff7b63" if Adw.StyleManager.get_default().get_dark() else "#c01c28")
+
+
+def mix(a, b, part):
+    """Colour a with that part of colour b in it."""
+    c = a.copy()
+    for band in ("red", "green", "blue"):
+        setattr(c, band, getattr(a, band) * (1 - part) + getattr(b, band) * part)
+    return c
 
 
 def draw_text(snap, layout, x, y, colour):
@@ -157,75 +192,168 @@ class TypingBox(Gtk.Widget):
 
 
 class KeyboardChart(Gtk.Widget):
-    """The fingering chart. `target` is highlighted along with its home key."""
+    """The fingering chart. The keys to press wear the colour of their finger, and a dashed line leads there
+    from its home key. Fingers at rest have a strip of their colour on theirs. The board is tinted by the theme."""
     __gtype_name__ = "KeyboardChart"
+    # by finger, little to index, for light and dark themes; all carry dark text
+    COLOURS = {False: ("#f7c73c", "#6cc64c", "#55a5f7", "#f47474"), True: ("#d9c06c", "#93bf85", "#86b1dd", "#dc9494")}
+    swapped, charts = {False: False, True: False}, set()     # for light and dark themes; the charts on screen
+    EDGE = .2                                      # the board around the keys, in keys
+    SPLIT = (6, 6.5, 6.75, 7.25)                   # where the hands part, in each row above Space
 
     def __init__(self, pad=False):
-        super().__init__(halign=Gtk.Align.CENTER, css_classes=["key-chart"])
-        self.pad, self.target, self.home = pad, "", ""
+        super().__init__(halign=Gtk.Align.CENTER)
+        self.pad, self.target = pad, ""
+        self.cols, self.rows = (4, 4) if pad else (14.75, 5)
         self.update_property([Gtk.AccessibleProperty.LABEL], ["Fingering chart"])
 
-    def show_key(self, target, home=""):
-        self.target, self.home = target, home
+    def do_map(self):
+        Gtk.Widget.do_map(self)
+        self.charts.add(self)
+
+    def do_unmap(self):
+        self.charts.discard(self)
+        Gtk.Widget.do_unmap(self)
+
+    @classmethod
+    def swap(cls, light, dark):
+        """Let the keys and the board around them change colours, or change back, in light and in dark themes."""
+        cls.swapped = {False: light, True: dark}
+        for chart in cls.charts:
+            chart.queue_draw()
+
+    def show_key(self, target):
+        self.target = target
         self.queue_draw()
 
-    def do_measure(self, orientation, for_size):
-        if self.pad:
-            n = 150 if orientation == Gtk.Orientation.HORIZONTAL else 164
-        else:
-            n = 580 if orientation == Gtk.Orientation.HORIZONTAL else 204
-        return (280 if n == 580 else n), n, -1, -1
+    def do_measure(self, orientation, _for_size):
+        across = orientation == Gtk.Orientation.HORIZONTAL
+        n = round(((self.cols if across else self.rows) + 2 * self.EDGE) * 40)
+        return min(n, 280) if across else n, n, -1, -1
 
     def _keys(self):
+        """Every key: its name, the character above it, if any, and its place."""
         if self.pad:
             for r, row in enumerate(PAD_ROWS):
-                x = 0.0
+                x = 0
                 for c in row:
-                    w = 2.0 if c == "0" else 1.0
-                    yield c, "", x, r, w
+                    w = 2 if c == "0" else 1
+                    yield c, "", x, r, w, 1
                     x += w
-            yield "+", "", 3.0, 0, 1.0
+            yield "+", "", 3, 0, 1, 2
+            yield "Enter", "", 3, 2, 1, 2
             return
         for r, (low, high, x) in enumerate(KEY_ROWS):
             for i, c in enumerate(low):
-                yield c, high[i], x + i, r, 1.0
-        yield "Shift", "", 0.0, 3, 2.2
-        yield "Shift", "", 12.3, 3, 1.7
-        yield " ", "", 4.3, 4, 5.4
+                yield c, high[i], x + i, r, 1.25 if c == "\\" else 1, 1
+        for name, x, r, w in OTHER_KEYS:
+            yield name, "", x, r, w, 1
+
+    def _colour(self, home):
+        finger = "+654".index(home) if self.pad else 3 if not home else min(HOME[home], 7 - HOME[home])
+        return rgba(self.COLOURS[style.current["dark"]][finger])
 
     def do_snapshot(self, snap):
-        cols, rows = (4, 4) if self.pad else (14.5, 5)
-        u = min(self.get_width() / cols, self.get_height() / rows)
-        x0 = (self.get_width() - u * cols) / 2
-        ink, blue = self.get_color(), accent()
-        font = Pango.FontDescription("sans")
-        font.set_absolute_size(u * .36 * Pango.SCALE)
-        t = self.target
-        needs_shift = bool(t) and not self.pad and (t.isupper() or any(t in r[1] for r in KEY_ROWS))
-        side = 0
-        for low, high, x, *_ in self._keys():       # which hand types the target?
-            if t and (t == low or t == high):
-                side = 1 if x < 6.4 else 2
-        for low, high, x, r, w in self._keys():
-            px, py, pw, ph = x0 + x * u + 1.5, r * u + 1.5, w * u - 3, u - 3
-            hit = bool(t) and t in (low, high)
-            if low == "Shift" and needs_shift:      # the Shift under the other hand
-                hit = (x > 6) == (side == 1)
-            home = bool(self.home) and low == self.home and not hit
-            resting = low in ("456" if self.pad else HOME)
-            back = rgba(style.current["fill"]) if hit else faded(blue, .3) if home else faded(ink, .16 if resting else .07)
-            fill_round(snap, px, py, pw, ph, 5, back, blue if home else None)
-            colour = rgba("white") if hit else ink
-            label = low.upper() if low.isalpha() and len(low) == 1 else low
-            if high and not high.isalpha():
-                label = f"{high} {low}"
-            lay = self.create_pango_layout(label)
-            f = font.copy()
-            if len(label) > 1:
-                f.set_absolute_size(u * .28 * Pango.SCALE)
-            lay.set_font_description(f)
-            lw, lh = lay.get_pixel_size()
-            draw_text(snap, lay, px + (pw - lw) / 2, py + (ph - lh) / 2, colour)
+        edge = self.EDGE
+        u = min(self.get_width() / (self.cols + 2 * edge), self.get_height() / (self.rows + 2 * edge))
+        x0 = (self.get_width() - u * self.cols) / 2
+        y0 = (self.get_height() - u * self.rows) / 2
+        theme = style.current
+        dark, ink, page = theme["dark"], rgba(theme["fg"]), rgba(theme["panel"])
+        if dark:                                   # keys like the typing box, on a paler board
+            plain = rgba(theme["card"])
+            board, outline = mix(plain, ink, .1), mix(plain, rgba("black"), .35)
+        else:                                      # keys like a pale window, or else like the page, on a white board
+            pale = theme["frame_fg"] != "#ffffff"
+            plain = mix(rgba(theme["frame2"]), page, .35) if pale else mix(page, ink, .12)
+            board, outline = mix(rgba("white"), ink, .03), mix(plain, ink, .6)
+        if self.swapped[dark]:
+            plain, board = board, plain
+        parting_colour = mix(board, ink, .45) if dark else outline
+        mark = lambda home: mix(self._colour(home), rgba("black"), 0 if dark else .15)      # strips and lines are thin
+        fill_round(snap, x0 - edge * u, y0 - edge * u, (self.cols + 2 * edge) * u, (self.rows + 2 * edge) * u,
+                   u * .35, board, mix(board, rgba("black"), .18))
+        keys = [(name, high, x0 + x * u, y0 + r * u, w * u, h * u) for name, high, x, r, w, h in self._keys()]
+        middle = {name: (x + w / 2, y + h / 2) for name, _high, x, y, w, h in keys}
+        pressed = dict((pad_presses if self.pad else presses)(self.target))
+        resting = set("456+" if self.pad else HOME) - set(pressed.values())
+        if not self.pad:                           # in the gaps between the keys
+            parting = [(x0 + x * u, y0 + (r + end) * u) for r, x in enumerate(self.SPLIT) for end in (0, 1)]
+            self._line(snap, parting, parting_colour, Gsk.Stroke.new(max(u * .05, 1)))
+        for name, _high, x, y, w, h in keys:
+            self._key(snap, x, y, w, h, u, plain, outline)
+            if name in resting:
+                fill_round(snap, x + w / 2 - u * .24, y + u * .13, u * .48, u * .08, u * .04, mark(name))
+        for name, home in pressed.items():
+            if home and home != name:
+                line = Gsk.Stroke.new(max(u * .075, 1.5))
+                line.set_dash([u * .15, u * .1])
+                self._line(snap, [middle[home], middle[name]], mark(home), line)
+        for name, high, x, y, w, h in keys:
+            hit = name in pressed
+            if hit:
+                self._key(snap, x, y, w, h, u, self._colour(pressed[name]), outline)
+            colour = rgba("#1c1c1c") if hit else faded(ink, .85)
+            if name in ("5" if self.pad else "fj"):                  # the bumps to feel for
+                fill_round(snap, x + w / 2 - u * .1, y + h - u * .17, u * .2, max(u * .04, 1), 0, faded(colour, .5))
+            self._label(snap, name, high, x, y, w, h, u, colour)
+
+    @staticmethod
+    def _key(snap, x, y, w, h, u, colour, outline):
+        """A low, rounded key, a little hollow at the top."""
+        gap = u * .05
+        bounds = Graphene.Rect().init(x + gap, y + gap, w - 2 * gap, h - 2 * gap)
+        rect = Gsk.RoundedRect()
+        rect.init_from_rect(bounds, u * .14)
+        snap.push_rounded_clip(rect)
+        snap.append_color(colour, bounds)
+        for i in range(8):                         # the shade fades away downwards
+            snap.append_color(faded(rgba("black"), .009), Graphene.Rect().init(x, y, w, u * (.1 + .07 * i)))
+        snap.pop()
+        snap.append_border(rect, [max(u * .03, 1)] * 4, [outline] * 4)
+
+    @staticmethod
+    def _line(snap, points, colour, stroke):
+        b = Gsk.PathBuilder()
+        b.move_to(*points[0])
+        for p in points[1:]:
+            b.line_to(*p)
+        snap.append_stroke(b.to_path(), stroke, colour)
+
+    # Pictures for keys that have no character, as lines around their middle, in hundredths of a key.
+    ARROW = [(-16, 2), (0, -16), (16, 2), (7, 2), (7, 16), (-7, 16), (-7, 2), (-16, 2)]
+    PICTURES = {"Left Shift": [ARROW], "Right Shift": [ARROW],
+                "Caps": [[(x, y - 4) for x, y in ARROW[:4]] + [(7, 7), (-7, 7), (-7, -2), (-16, -2)],
+                         [(-7, 15), (7, 15)]],
+                "Backspace": [[(24, 0), (-24, 0)], [(-15, -8), (-24, 0), (-15, 8)]],
+                "Enter": [[(20, -14), (20, 3), (-20, 3)], [(-12, -5), (-20, 3), (-12, 11)]],
+                "Tab": [[(20, -8), (-20, -8)], [(-13, -14), (-20, -8), (-13, -2)], [(-22, -15), (-22, -1)],
+                        [(-20, 9), (20, 9)], [(13, 3), (20, 9), (13, 15)], [(22, 2), (22, 16)]]}
+
+    def _label(self, snap, name, high, x, y, w, h, u, ink):
+        """Characters go in the middle of a key, and the rest small in its lower outer corner."""
+        left = not self.pad and x + w / 2 < self.get_width() / 2
+        if name in self.PICTURES:
+            size = u * .0075
+            cx, cy = x + u * .32 if left else x + w - u * .32, y + h - u * .28
+            for line in self.PICTURES[name]:
+                self._line(snap, [(cx + px * size, cy + py * size) for px, py in line], ink,
+                           Gsk.Stroke.new(max(u * .03, 1)))
+            return
+        if high and not high.isalpha():
+            lines = [(high, -.19, .27), (name, .17, .33)]
+        else:
+            lines = [(high or name, 0, .36 if len(name) == 1 else .22)]
+        for text, dy, size in lines:
+            lay = self.create_pango_layout(text)
+            font = Pango.FontDescription("sans")
+            font.set_absolute_size(u * size * Pango.SCALE)
+            lay.set_font_description(font)
+            tw, th = lay.get_pixel_size()
+            if len(text) > 1:
+                draw_text(snap, lay, x + u * .15 if left else x + w - u * .15 - tw, y + h - u * .11 - th, ink)
+            else:
+                draw_text(snap, lay, x + (w - tw) / 2, y + h / 2 + dy * u - th / 2, ink)
 
 
 class ThemePreview(Gtk.Widget):

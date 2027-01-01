@@ -20,7 +20,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - One key at a time, from four keys to the whole keyboard. A new key arrives when the last one feels settled.
 - Keys you find hard turn up more often, and you can practise any single key.
 - A map of the keyboard shows which keys are settled, which need practice and which are still to come. Choose one to practise it.
-- A fingering chart shows which finger to use for each new key.
+- A fingering chart shows which finger to use for each new key: every finger has its own colour, and a dashed line leads from its home key.
 - If you can already type, a short starting test finds your place.
 - Lessons for the number pad.
 
@@ -34,7 +34,7 @@ ready, and makes up its sentences as it goes, using only the keys you know.
 - Scoring builds with each letter (10, 20, 30, … points), Firecrackers earn 50 points, Mail Coaches count double, and every typo costs 10 points.
 
 **Preferences**
-- A choice of twelve themes, dark and light, including GNOME's own colours, or one that follows the system's light or dark style and accent colour, and of two layouts: a page set into the window, or one that reaches its edges. The sidebar can be on either side, and lessons can take its colour.
+- A choice of twelve themes, dark and light, including GNOME's own colours, or one that follows the system's light or dark style and accent colour, and of two layouts: a page set into the window, or one that reaches its edges. The sidebar can be on either side, and lessons can take its colour. The keys and the board of the lesson keyboard can swap colours, separately in light and dark themes.
 - Your speed goal, and the number and length of drills.
 - Harder keys, off until you want them: brackets, double quotes, money signs and programming symbols.
 - Sound, two spaces after a sentence, and whether the keyboard is always shown.

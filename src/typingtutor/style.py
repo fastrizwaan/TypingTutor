@@ -107,12 +107,6 @@ window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.til
   background: %(deep_button)s;
 }
 .main-window.deep .content-panel:not(.beside) .dim-label { opacity: .85; }
-.main-window.deep .key-chart {
-  padding: 12px;
-  border-radius: 12px;
-  color: %(fg)s;
-  background-color: %(card)s;
-}
 .content-panel.beside { margin: 10px 0 10px 10px; border-radius: 14px; }
 .main-window.narrow .content-panel.beside { margin: 6px; }
 .main-window.left:not(.narrow):not(.flush) .content-panel.beside { margin: 10px 10px 10px 0; }

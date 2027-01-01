@@ -292,13 +292,13 @@ class Lessons(unittest.TestCase):
     def test_save_and_restore(self):
         c = fresh()
         c.name, c.goal, c.double_space, c.flush = "Zara", 45, True, True
-        c.sidebar_left = c.deep = True
+        c.sidebar_left = c.deep = c.swap_dark = True
         c.go_to(KEYS[:30])
         Typist().copy(Run(["jam zoo jam"], c))
         c.save(); c.save()
         d = Course(c.path)
         self.assertEqual((d.name, d.goal, d.met, d.shift, d.double_space), ("Zara", 45, KEYS[:30], True, True))
-        self.assertTrue(d.flush and d.sidebar_left and d.deep)
+        self.assertTrue(d.flush and d.sidebar_left and d.deep and d.swap_dark and not d.swap_light)
         self.assertEqual(d.history.rows, c.session.rows)
         self.assertEqual(d.key("j").presses, c.key("j").presses)
         self.assertEqual(d.session.rows, {})
@@ -591,6 +591,18 @@ class Themes(unittest.TestCase):
         c.theme = "midnight"
         c.save()
         self.assertEqual(Course(c.path).theme, "midnight")
+
+
+class Chart(unittest.TestCase):
+    def test_keys_to_press(self):
+        from typingtutor.widgets import pad_presses, presses
+        for c, keys in {"a": [("a", "a")], "J": [("j", "j"), ("Left Shift", "a")],
+                        "D": [("d", "d"), ("Right Shift", ";")], "^": [("6", "j"), ("Left Shift", "a")],
+                        "%": [("5", "f"), ("Right Shift", ";")], "?": [("/", ";"), ("Left Shift", "a")],
+                        " ": [(" ", "")], "\n": [("Enter", ";")], "": [], "\u00e9": [], "\u00c9": []}.items():
+            self.assertEqual(presses(c), keys, c)
+        for c, keys in {"5": [("5", "5")], "0": [("0", "5")], ".": [(".", "6")], "+": [("+", "+")], "": []}.items():
+            self.assertEqual(pad_presses(c), keys, c)
 
 
 if __name__ == "__main__":
