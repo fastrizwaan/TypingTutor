@@ -9,7 +9,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango
 
 from . import APP_ID, NAME, VERSION, courses, style
-from .course import GROUPS, HOME_ROW, STAGES, Course, percent, students, tidy_name, wpm
+from .course import GROUPS, HANDS, HOME_ROW, STAGES, Course, percent, students, tidy_name, wpm
 from .game import GamePage
 from .pages import (HERE, ExercisePage, KeypadPage, LessonPage, OneKeyPage, PlacementPage, TestPage, key_name,
                     lesson_title, simpler, stories)
@@ -227,6 +227,7 @@ class Window(Adw.ApplicationWindow):
         for p in self.previews:
             p.set_layout(c.flush, c.sidebar_left)
         KeyboardChart.swap(c.swap_light, c.swap_dark)
+        KeyboardChart.show_hands(c.hands, c.moving)
 
     def _tab_changed(self):
         name = self.tabs.get_visible_child_name()
@@ -304,6 +305,7 @@ class Window(Adw.ApplicationWindow):
         c, old = Course(), self.course
         c.theme, c.flush, c.sidebar_left, c.deep = self._theme(), old.flush, old.sidebar_left, old.deep
         c.swap_light, c.swap_dark = old.swap_light, old.swap_dark
+        c.hands, c.moving = old.hands, old.moving
         return c
 
     def add_student(self, name):
@@ -895,10 +897,21 @@ class Window(Adw.ApplicationWindow):
               switch("Sidebar on the left", "", "sidebar_left"),
               switch("Sidebar colour in lessons", "A darker background for lessons, tests and the game, in light themes",
                      "deep"), title="Layout")
+        shown = Adw.ComboRow(title="Show hands", subtitle="On the home row, with the finger for each key",
+                             model=Gtk.StringList.new(["With new keys", "Always", "Never"]), selected=HANDS.index(c.hands))
+        moving = switch("Move the fingers", "They show how to reach each key and press it", "moving")
+        moving.set_sensitive(c.hands != "never")
+
+        def show(w, _s):
+            c.hands = HANDS[w.get_selected()]
+            moving.set_sensitive(c.hands != "never")
+            self.refresh()
+        shown.connect("notify::selected", show)
         sample = KeyboardChart()
         sample.set_margin_top(12)
         sample.show_key("J")
-        group(looks, switch("Swap colours in light themes", "White keys on a coloured board", "swap_light"),
+        group(looks, shown, moving,
+              switch("Swap colours in light themes", "White keys on a coloured board", "swap_light"),
               switch("Swap colours in dark themes", "Paler keys on a darker board", "swap_dark"),
               sample, title="Lesson keyboard")
         group(page,

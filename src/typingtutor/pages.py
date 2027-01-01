@@ -165,6 +165,7 @@ class TypingPage(Adw.NavigationPage):
         self.note.set_text(note)
         self.note.set_visible(bool(note))
         self.keyboard.set_visible(keyboard or self.course.show_keyboard)
+        self.keyboard.set_new(keyboard)
         self.box.set_run(self.run, columns)
         self.stack.set_visible_child(self.typing_view)
         self._guide()

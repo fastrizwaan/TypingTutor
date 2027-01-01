@@ -293,12 +293,14 @@ class Lessons(unittest.TestCase):
         c = fresh()
         c.name, c.goal, c.double_space, c.flush = "Zara", 45, True, True
         c.sidebar_left = c.deep = c.swap_dark = True
+        c.hands = "always"
         c.go_to(KEYS[:30])
         Typist().copy(Run(["jam zoo jam"], c))
         c.save(); c.save()
         d = Course(c.path)
         self.assertEqual((d.name, d.goal, d.met, d.shift, d.double_space), ("Zara", 45, KEYS[:30], True, True))
-        self.assertTrue(d.flush and d.sidebar_left and d.deep and d.swap_dark and not d.swap_light)
+        self.assertTrue(d.flush and d.sidebar_left and d.deep and d.swap_dark and not d.swap_light )
+        self.assertEqual(d.hands, "always")
         self.assertEqual(d.history.rows, c.session.rows)
         self.assertEqual(d.key("j").presses, c.key("j").presses)
         self.assertEqual(d.session.rows, {})
@@ -603,6 +605,48 @@ class Chart(unittest.TestCase):
             self.assertEqual(presses(c), keys, c)
         for c, keys in {"5": [("5", "5")], "0": [("0", "5")], ".": [(".", "6")], "+": [("+", "+")], "": []}.items():
             self.assertEqual(pad_presses(c), keys, c)
+
+    def test_hands_come_with_new_keys_at_first(self):
+        c = fresh()
+        self.assertEqual(c.hands, "new")
+        c.hands = True                             # not one of the choices
+        c.save()
+        self.assertEqual(Course(c.path).hands, "new")
+
+    def test_fingers_reach_press_and_return(self):
+        from typingtutor import hands
+        rest = {name: f[0] for name, f in hands.fingers().items()}
+        self.assertEqual(sorted(rest), sorted("asdf<>jkl;"))
+        self.assertEqual(rest["j"], (8.25, 2.6))
+        self.assertEqual(sorted(hands.fingers(True)), sorted("456+>"))
+        goals = {"f": (6, 1.6), ";": (12.75, 3.6)}                   # T with the right Shift
+        at = lambda t, tips=rest: hands.place(tips, rest, goals, t)
+        self.assertEqual(at(0), (rest, {}))
+        self.assertEqual(at(.1)[0]["f"], rest["f"])                  # Shift goes first
+        self.assertNotEqual(at(.1)[0][";"], rest[";"])
+        tips, presses = at(hands.LATE + hands.REACH + .1)
+        self.assertEqual({n: tips[n] for n in goals}, goals)
+        self.assertIn("f", presses)
+        self.assertEqual(tips["a"], rest["a"])
+        self.assertEqual(at(hands.CYCLE - .1)[0], rest)              # back home, before showing it again
+        self.assertEqual(at(0, dict(rest, k=(9, 1)))[0]["k"], (9, 1))       # no jump from the last key
+        end = at(hands.CYCLE * hands.TIMES + 1)[0]
+        self.assertEqual({n: end[n] for n in goals}, goals)
+        self.assertTrue(hands.done(hands.CYCLE * hands.TIMES))
+
+    def test_the_hand_is_lifted_to_the_figures(self):
+        from typingtutor import hands
+        rest = {name: f[0] for name, f in hands.fingers().items()}
+        three = hands.together(rest, {"d": (3.5, .6)})
+        self.assertEqual(three["d"], (3.5, .6))
+        self.assertEqual(three["f"], (5, 1.6))                       # over R
+        self.assertNotIn("j", three)
+        one = hands.together(rest, {"a": (1.5, .6)})
+        self.assertEqual(one["f"], rest["f"])                        # stays on its bump
+        self.assertLess(one["s"][1], rest["s"][1])
+        self.assertEqual(list(hands.together(rest, {"d": (4, 1.6)})), ["d"])        # E is near enough
+        _tips, presses = hands.place(rest, rest, {"d": (3.5, .6)}, hands.REACH + .1)
+        self.assertEqual(list(presses), ["d"])
 
 
 if __name__ == "__main__":

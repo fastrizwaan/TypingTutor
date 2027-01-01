@@ -130,9 +130,12 @@ class Tally:
         return [sum(col) for col in zip(*self.rows.values())] or [0, 0, 0]
 
 
+HANDS = "new", "always", "never"                   # when to show hands: with new keys, and so on
+
+
 class Course:
     SAVED = ("name", "started", "goal", "drills", "length", "sound", "show_keyboard", "double_space", "phrases", "theme",
-             "flush", "sidebar_left", "deep", "swap_light", "swap_dark", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores", "start_round", "course_id", "finished")
+             "flush", "sidebar_left", "deep", "swap_light", "swap_dark", "hands", "moving", *GROUPS, "met", "shift", "new_key", "pad_level", "tests", "scores", "start_round", "course_id", "finished")
 
     def __init__(self, path=None, rng=None):
         self.path = Path(path) if path else new_student_path()
@@ -149,6 +152,8 @@ class Course:
         self.deep = getattr(self, "deep", False)            # lessons on the sidebar's colour
         self.swap_light = getattr(self, "swap_light", False)    # the lesson keyboard's two colours change places,
         self.swap_dark = getattr(self, "swap_dark", False)      # in light themes and in dark ones
+        self.hands = getattr(self, "hands", "new")          # on the lesson keyboard: one of HANDS
+        self.moving = getattr(self, "moving", True)         # and they show how to reach each key
         self.started = False
         self.goal, self.drills, self.length = 25, 8, 90
         self.sound, self.show_keyboard, self.double_space = True, False, False
@@ -178,6 +183,8 @@ class Course:
         try:
             for k in self.SAVED:
                 setattr(self, k, d.get(k, getattr(self, k)))
+            if self.hands not in HANDS:
+                self.hands = HANDS[0]
             if "met" not in d:
                 self.met = OLD_ORDER[:d["level"]]
                 self.programming = d.get("every_symbol", False)

@@ -5,7 +5,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Pango
 
-from . import style
+from . import hands, style
 
 FINGERS = ["little", "ring", "middle", "index", "index", "middle", "ring", "little"]
 KEY_ROWS = [("`1234567890-=", "~!@#$%^&*()_+", 0.0),
@@ -193,26 +193,33 @@ class TypingBox(Gtk.Widget):
 
 class KeyboardChart(Gtk.Widget):
     """The fingering chart. The keys to press wear the colour of their finger, and a dashed line leads there
-    from its home key. Fingers at rest have a strip of their colour on theirs. The board is tinted by the theme."""
+    from its home key. Fingers at rest have a strip of their colour on theirs. The board is tinted by the theme.
+    If the student likes, hands lie on it, and the finger shows the way."""
     __gtype_name__ = "KeyboardChart"
     # by finger, little to index, for light and dark themes; all carry dark text
     COLOURS = {False: ("#f7c73c", "#6cc64c", "#55a5f7", "#f47474"), True: ("#d9c06c", "#93bf85", "#86b1dd", "#dc9494")}
     swapped, charts = {False: False, True: False}, set()     # for light and dark themes; the charts on screen
+    hands, moving = "never", False                 # show them always, with new keys or never? and let them move?
     EDGE = .2                                      # the board around the keys, in keys
     SPLIT = (6, 6.5, 6.75, 7.25)                   # where the hands part, in each row above Space
 
-    def __init__(self, pad=False):
+    def __init__(self, pad=False, new=True):
         super().__init__(halign=Gtk.Align.CENTER)
-        self.pad, self.target = pad, ""
+        self.pad, self.new, self.target = pad, new, ""            # new: is it here to teach a new key?
+        self.rest = hands.fingers(pad)
+        self.tips = self.start = {name: f[0] for name, f in self.rest.items()}
+        self.presses, self.tick, self.began, self.layers = {}, 0, None, (None, None, None)
         self.cols, self.rows = (4, 4) if pad else (14.75, 5)
         self.update_property([Gtk.AccessibleProperty.LABEL], ["Fingering chart"])
 
     def do_map(self):
         Gtk.Widget.do_map(self)
         self.charts.add(self)
+        self._move()
 
     def do_unmap(self):
         self.charts.discard(self)
+        self._stop()
         Gtk.Widget.do_unmap(self)
 
     @classmethod
@@ -222,13 +229,84 @@ class KeyboardChart(Gtk.Widget):
         for chart in cls.charts:
             chart.queue_draw()
 
+    @classmethod
+    def show_hands(cls, shown, moving):
+        """Lay hands on the keyboard, in every chart, and let them move or keep still."""
+        if (shown, moving) != (cls.hands, cls.moving):
+            cls.hands, cls.moving = shown, moving
+            for chart in cls.charts:
+                chart.queue_resize()
+                chart._move()
+
     def show_key(self, target):
-        self.target = target
+        if target != self.target:
+            self.target = target
+            self._move()
         self.queue_draw()
+
+    def set_new(self, new):
+        """Is there a new key to show from now on?"""
+        if new != self.new:
+            self.new = new
+            self.queue_resize()
+            self._move()
+
+    # -- the hands ------------------------------------------------------------
+    def handed(self):
+        return self.hands == "always" or self.hands == "new" and self.new
+
+    def _pressed(self):
+        return dict((pad_presses if self.pad else presses)(self.target))
+
+    def _goals(self):
+        """Finger -> the nearest good place on the key it has to press."""
+        places = {name: (x, y, w, h) for name, _high, x, y, w, h in self._keys()}
+        goals = {}
+        for name, home in self._pressed().items():
+            finger = home or ">"                   # Space is for the right thumb
+            (hx, hy), (x, y, w, h) = self.rest[finger][0], places[name]
+            goals[finger] = min(max(hx, x + .5), x + w - .5), min(max(hy, y + .6), y + h - .4)
+        return goals
+
+    def _stop(self):
+        if self.tick:
+            self.remove_tick_callback(self.tick)
+        self.tick = 0
+
+    def _move(self):
+        """Send the fingers from wherever they are to the new key."""
+        self._stop()
+        self.start, self.began, self.presses = self.tips, None, {}
+        if not self.handed() or not self.get_mapped():
+            return
+        if self.moving and self.get_settings().get_property("gtk-enable-animations"):
+            self.tick = self.add_tick_callback(self._ticked)
+        else:
+            home = {name: f[0] for name, f in self.rest.items()}
+            self.tips = {**home, **hands.together(home, self._goals())}
+            self.queue_draw()
+
+    def _ticked(self, _w, clock):
+        now = clock.get_frame_time() / 1e6
+        self.began = now if self.began is None else self.began
+        before = self.tips, self.presses
+        home = {name: f[0] for name, f in self.rest.items()}
+        self.tips, self.presses = hands.place(self.start, home, self._goals(), now - self.began)
+        if (self.tips, self.presses) != before:
+            self.queue_draw()
+        if hands.done(now - self.began):
+            self.tick = 0
+            return GLib.SOURCE_REMOVE
+        return GLib.SOURCE_CONTINUE
+
+    def _size(self):
+        """How many keys wide and high it all is."""
+        beside = 2.4 if self.pad and self.handed() else 0                # room for the thumb and the arm
+        return self.cols + 2 * self.EDGE + beside, self.rows + 2 * self.EDGE + (hands.BELOW if self.handed() else 0)
 
     def do_measure(self, orientation, _for_size):
         across = orientation == Gtk.Orientation.HORIZONTAL
-        n = round(((self.cols if across else self.rows) + 2 * self.EDGE) * 40)
+        n = round(self._size()[0 if across else 1] * 40)
         return min(n, 280) if across else n, n, -1, -1
 
     def _keys(self):
@@ -254,10 +332,33 @@ class KeyboardChart(Gtk.Widget):
         return rgba(self.COLOURS[style.current["dark"]][finger])
 
     def do_snapshot(self, snap):
-        edge = self.EDGE
-        u = min(self.get_width() / (self.cols + 2 * edge), self.get_height() / (self.rows + 2 * edge))
+        wide, high = self._size()
+        u = min(self.get_width() / wide, self.get_height() / high)
         x0 = (self.get_width() - u * self.cols) / 2
-        y0 = (self.get_height() - u * self.rows) / 2
+        y0 = (self.get_height() - u * high) / 2 + self.EDGE * u
+        # keys and labels are kept, as only the hands between them move
+        look = (self.get_width(), self.get_height(), self.target, self.handed(), *self.swapped.values(),
+                *style.current.values())
+        if self.layers[0] != look:
+            below, above = Gtk.Snapshot(), Gtk.Snapshot()
+            self._draw_keys(below, above, u, x0, y0)
+            self.layers = look, below.to_node(), above.to_node()
+        snap.append_node(self.layers[1])
+        if self.handed():
+            dark = style.current["dark"]
+            active = {home or ">": self._colour(home) for home in self._pressed().values()}
+            for name, part in self.presses.items():                  # a ring spreads from the press
+                x, y = self.tips[name]
+                b = Gsk.PathBuilder()
+                b.add_circle(Graphene.Point().init(x0 + x * u, y0 + y * u), u * (.25 + .6 * part))
+                snap.append_stroke(b.to_path(), Gsk.Stroke.new(u * .09), faded(active[name], 1 - part))
+            hands.draw(snap, x0, y0, u, self.tips, self.rest, active, rgba("#b98263" if dark else "#eebd9c"),
+                       rgba("#3b241a" if dark else "#8a5a42"), .6 if dark else .7)
+        snap.append_node(self.layers[2])
+
+    def _draw_keys(self, snap, above, u, x0, y0):
+        """Draw the keyboard on snap, and what is on its keys on `above`."""
+        edge = self.EDGE
         theme = style.current
         dark, ink, page = theme["dark"], rgba(theme["fg"]), rgba(theme["panel"])
         if dark:                                   # keys like the typing box, on a paler board
@@ -275,7 +376,7 @@ class KeyboardChart(Gtk.Widget):
                    u * .35, board, mix(board, rgba("black"), .18))
         keys = [(name, high, x0 + x * u, y0 + r * u, w * u, h * u) for name, high, x, r, w, h in self._keys()]
         middle = {name: (x + w / 2, y + h / 2) for name, _high, x, y, w, h in keys}
-        pressed = dict((pad_presses if self.pad else presses)(self.target))
+        pressed = self._pressed()
         resting = set("456+" if self.pad else HOME) - set(pressed.values())
         if not self.pad:                           # in the gaps between the keys
             parting = [(x0 + x * u, y0 + (r + end) * u) for r, x in enumerate(self.SPLIT) for end in (0, 1)]
@@ -285,7 +386,7 @@ class KeyboardChart(Gtk.Widget):
             if name in resting:
                 fill_round(snap, x + w / 2 - u * .24, y + u * .13, u * .48, u * .08, u * .04, mark(name))
         for name, home in pressed.items():
-            if home and home != name:
+            if home and home != name and not self.handed():
                 line = Gsk.Stroke.new(max(u * .075, 1.5))
                 line.set_dash([u * .15, u * .1])
                 self._line(snap, [middle[home], middle[name]], mark(home), line)
@@ -295,8 +396,8 @@ class KeyboardChart(Gtk.Widget):
                 self._key(snap, x, y, w, h, u, self._colour(pressed[name]), outline)
             colour = rgba("#1c1c1c") if hit else faded(ink, .85)
             if name in ("5" if self.pad else "fj"):                  # the bumps to feel for
-                fill_round(snap, x + w / 2 - u * .1, y + h - u * .17, u * .2, max(u * .04, 1), 0, faded(colour, .5))
-            self._label(snap, name, high, x, y, w, h, u, colour)
+                fill_round(above, x + w / 2 - u * .1, y + h - u * .17, u * .2, max(u * .04, 1), 0, faded(colour, .5))
+            self._label(above, name, high, x, y, w, h, u, colour)
 
     @staticmethod
     def _key(snap, x, y, w, h, u, colour, outline):
